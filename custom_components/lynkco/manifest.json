@@ -6,12 +6,12 @@
         "@TobiasLaross"
     ],
     "config_flow": true,
-    "documentation": "https://www.github.com/Donkie/Hass-Lynk-Co",
+    "documentation": "https://github.com/NULUSIOS/HASS-LC01-2023-NLS",
     "iot_class": "cloud_polling",
-    "issue_tracker": "https://github.com/Donkie/Hass-Lynk-Co/issues",
+    "issue_tracker": "https://github.com/NULUSIOS/HASS-LC01-2023-NLS/issues",
     "requirements": [
         "requests>=2.31.0",
         "pkce>=1.0.3"
     ],
-    "version": "1.10.2"
+    "version": "1.10.3"
 }
