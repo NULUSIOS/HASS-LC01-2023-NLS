@@ -1,12 +1,20 @@
 # Changelog
 
 ## v1.14.0
+Tested:
 - **Pre-climate ends** countdown sensor for runs started from Home Assistant.
-- The Pre-climate switch keeps the state you chose until the car confirms it, so it no longer flips back and forth.
-- Home Assistant now enforces the pre-climate duration: when the countdown ends and the car still reports pre-climate on, it sends the stop. (The car itself usually runs its standard 30 minutes whatever duration is sent.)
-- **Pre-climate level** is marked as under testing: the API accepts it, but it is not confirmed that the car uses it.
-- New **Remote engine** switch (start / stop), disabled by default.
+- The Pre-climate switch keeps the state you chose until the car confirms it, so it no longer flips back and forth; switches return to the car's real state when it doesn't confirm within 3 minutes.
+- New **Remote engine** switch (start / stop), disabled by default. Start and stop are each confirmed in about 20 seconds. Remote start only works with the **charging cable unplugged**.
 - Safety: every remote command except "stop pre-climate" first re-reads the car and is refused while the car is moving.
+
+Under testing:
+- Home Assistant ends a pre-climate run when its countdown ends (sends the stop if the car still reports it on). The car itself runs its standard 30 minutes whatever duration is sent.
+- **Pre-climate level** (low / medium / high): the API accepts it, but it is not confirmed that the car uses it (the official app always runs at 22 °C).
+- The driving check uses speed (reliable) and the car's usage mode (only the "parked" value has been seen so far).
+
+Good to know:
+- The car allows about two remote starts (engine and pre-climate together) before it needs a key start or a drive.
+- Pre-climate stops by itself when the cabin is already near 22 °C, so on a warm car it ends within seconds.
 
 ## v1.13.0
 - New buttons: **Flash lights**, **Honk**, **Honk and flash**, **Refresh data**.
