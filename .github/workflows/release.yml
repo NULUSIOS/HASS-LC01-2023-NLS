@@ -1,55 +1,63 @@
-name: Create release tag 
-on: 
+name: Release
+
+# Creates a GitHub release (and tag) whenever the version in manifest.json
+# changes on main. The release notes are that version's section of CHANGELOG.md.
+
+on:
   push:
-    branches: 
-      - main
+    branches: [main]
     paths:
-      - 'custom_components/lynkco/manifest.json'
+      - custom_components/lynkco/manifest.json
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Generate GitHub App token
-        uses: actions/create-github-app-token@v1
-        id: app-token
-        with:
-          app-id: ${{ secrets.HASSLYNKCORELEASEBOTID }}
-          private-key: ${{ secrets.HASSLYNKCORELEASEBOTPRIVATEKEY }}
+      - uses: actions/checkout@v4
 
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token }}
-
-      - name: Configure git
+      - name: Read version
+        id: version
         run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
+          version=$(jq -r .version custom_components/lynkco/manifest.json)
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
-      - name: Extract version and create tag
-        run: |
-          VERSION=$(jq -r '.version' custom_components/lynkco/manifest.json)
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "Creating tag for version v$VERSION"
-          git tag "v$VERSION"
-          git push origin "v$VERSION"
-
-      - name: Read release notes
-        id: release-notes
-        run: |
-          BODY=$(tail -n +2 release-notes | tr '\n' ' ')
-          echo "::set-output name=body::$BODY"
-
-      - name: Create GitHub Release
-        uses: actions/create-release@v1
+      - name: Skip if the release already exists
+        id: exists
         env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-        with:
-          tag_name: v${{ env.VERSION }}
-          release_name: v${{ env.VERSION }}
-          body: ${{ steps.release-notes.outputs.body }}
-          draft: false
-          prerelease: false
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Extract release notes from CHANGELOG.md
+        if: steps.exists.outputs.found == 'false'
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          awk -v h="## $tag" '
+            $0 == h {on=1; next}
+            on && /^## / {exit}
+            on {print}
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "See CHANGELOG.md" > notes.md
+          fi
+          echo "" >> notes.md
+          echo "Full history: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)" >> notes.md
+
+      - name: Create release
+        if: steps.exists.outputs.found == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --title "${{ steps.version.outputs.tag }}" \
+            --notes-file notes.md \
+            --target "${{ github.sha }}" \
+            --latest
