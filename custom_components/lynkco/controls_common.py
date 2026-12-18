@@ -11,6 +11,12 @@ DEFAULT_CLIMATE_MINUTES = 15
 # Kept in hass.data so the pre-climate switch reads what the select/number chose.
 DATA_CLIMATE_LEVEL = "climate_level"
 DATA_CLIMATE_MINUTES = "climate_minutes"
+DATA_CLIMATE_ENDS = "climate_ends"  # datetime the HA-started run should end
+
+
+def climate_signal(entry):
+    """Dispatcher signal sent when the pre-climate end time changes."""
+    return f"{DOMAIN}_{entry.entry_id}_climate_ends"
 
 
 def device_info(vin):

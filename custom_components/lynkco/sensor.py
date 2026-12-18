@@ -1,4 +1,5 @@
 from custom_components.lynkco.sensors import seatbelt, tyre
+from .climate_countdown import PreClimateEndsSensor
 from .const import CONFIG_VIN_KEY, COORDINATOR, DOMAIN
 from .sensors import (
     battery,
@@ -39,4 +40,5 @@ async def async_setup_entry(hass, entry, async_add_entities):
         + tyre.create_sensors(coordinator, vin)
         + seatbelt.create_sensors(coordinator, vin)
     )
+    all_sensors.append(PreClimateEndsSensor(hass, entry, vin))
     async_add_entities(all_sensors)
