@@ -34,9 +34,9 @@
           "redirect_uri": "Redirect link or authorization code"
         }
       },
-      "reauth": {
-        "title": "Re-authentication Required",
-        "description": "Please re-enter your credentials to re-authenticate."
+      "reauth_confirm": {
+        "title": "Log in to Lynk & Co again",
+        "description": "Lynk & Co no longer accepts the saved login, so the car's data and commands have stopped working. Log in again to continue. Your settings and entities are kept."
       }
     },
     "error": {
@@ -48,7 +48,10 @@
     "abort": {
       "unexpected_error": "An unexpected error occurred.",
       "already_configured": "This device is already configured.",
-      "reauth_failed": "Re-authentication failed. Please try again."
+      "reauth_failed": "Re-authentication failed. Please try again.",
+      "reauth_successful": "Logged in again. The car's data will refresh shortly.",
+      "reconfigure_successful": "Logged in again. The car's data will refresh shortly.",
+      "no_vins_found": "No car was found on this Lynk & Co account."
     }
   },
   "options": {

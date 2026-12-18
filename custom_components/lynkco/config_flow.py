@@ -116,13 +116,21 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="no_vins_found")
 
         if self._reauth_entry is not None:
-            # Update the existing config entry
-            self.hass.config_entries.async_update_entry(
-                self._reauth_entry,
-                data={CONFIG_VIN_KEY: vin},
+            # Re-login of an existing entry: keep the entry, its options and
+            # all entities; only the stored tokens (and VIN) change.
+            old_vin = self._reauth_entry.data.get(CONFIG_VIN_KEY)
+            if old_vin and vin != old_vin and old_vin in vins:
+                vin = old_vin
+            reason = (
+                "reconfigure_successful"
+                if self.source == config_entries.SOURCE_RECONFIGURE
+                else "reauth_successful"
             )
-            await self.hass.config_entries.async_reload(self._reauth_entry.entry_id)
-            return self.async_abort(reason="reauth_successful")
+            return self.async_update_reload_and_abort(
+                self._reauth_entry,
+                data={**self._reauth_entry.data, CONFIG_VIN_KEY: vin},
+                reason=reason,
+            )
 
         # Create new entry
         return self.async_create_entry(
@@ -272,13 +280,21 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_reauth(self, user_input=None):
-        """Handle the re-authentication flow."""
-        entry_id = self.context.get("entry_id")
-        if entry_id is not None:
-            self._reauth_entry = self.hass.config_entries.async_get_entry(entry_id)
+    async def async_step_reauth(self, entry_data=None):
+        """Started by Home Assistant when the stored login stops working."""
+        self._reauth_entry = self._get_reauth_entry()
+        return await self.async_step_reauth_confirm()
 
-        return await self.async_step_user(user_input)
+    async def async_step_reauth_confirm(self, user_input=None):
+        """Explain why a new login is needed, then pick a login method."""
+        if user_input is None:
+            return self.async_show_form(step_id="reauth_confirm")
+        return await self.async_step_user()
+
+    async def async_step_reconfigure(self, user_input=None):
+        """Let the user log in again at any time from the integration page."""
+        self._reauth_entry = self._get_reconfigure_entry()
+        return await self.async_step_user()
 
 
 class OptionsFlowHandler(config_entries.OptionsFlow):

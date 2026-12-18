@@ -1,7 +1,9 @@
 import aiohttp
 import logging
 
-from .token_manager import get_ccc_token
+from homeassistant.exceptions import ConfigEntryAuthFailed
+
+from .token_manager import get_ccc_token, refresh_tokens
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,8 +26,12 @@ async def async_fetch_vehicle_record_data(hass, vin):
     return await async_fetch_vehicle_data(hass, url)
 
 
-async def async_fetch_vehicle_data(hass, url):
-    """Fetch vehicle data using the CCC token."""
+async def async_fetch_vehicle_data(hass, url, _retry=True):
+    """Fetch vehicle data using the CCC token.
+
+    On HTTP 401 the tokens are refreshed once and the call retried; a second
+    401 means the login is no longer valid.
+    """
     ccc_token = await get_ccc_token(hass)
     if not ccc_token:
         _LOGGER.error("Failed to retrieve CCC token.")
@@ -42,13 +48,21 @@ async def async_fetch_vehicle_data(hass, url):
         ) as session:
             async with session.get(url, headers=headers) as response:
                 if response.status == 200:
-                    data = await response.json()
-                    return data
-                else:
-                    _LOGGER.error(
-                        f"Failed to fetch vehicle data, HTTP status: {response.status}, response: {await response.text()}"
+                    return await response.json()
+                if response.status == 401:
+                    if _retry:
+                        _LOGGER.warning("Vehicle data returned 401, refreshing tokens")
+                        await refresh_tokens(hass)
+                        return await async_fetch_vehicle_data(hass, url, _retry=False)
+                    raise ConfigEntryAuthFailed(
+                        "Lynk & Co rejected the login, please log in again."
                     )
-                    return None
+                _LOGGER.error(
+                    f"Failed to fetch vehicle data, HTTP status: {response.status}, response: {await response.text()}"
+                )
+                return None
+    except ConfigEntryAuthFailed:
+        raise
     except Exception as error:
         _LOGGER.error("Exception occurred while fetching vehicle data: %s", str(error))
         return None

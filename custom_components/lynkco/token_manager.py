@@ -118,8 +118,19 @@ async def refresh_tokens(hass):
                     ccc_token = None
                 await token_storage.async_save(stored_tokens)
                 return ccc_token
+            elif response.status in (400, 401, 403):
+                _LOGGER.error(
+                    "Lynk & Co refused the refresh token (HTTP %s): %s",
+                    response.status,
+                    await response.text(),
+                )
+                raise ConfigEntryAuthFailed(
+                    "Lynk & Co login has expired, please log in again."
+                )
             else:
-                _LOGGER.error("Failed to get new refresh token")
+                _LOGGER.error(
+                    "Failed to get new refresh token, HTTP status: %s", response.status
+                )
     return None
 
 

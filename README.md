@@ -19,11 +19,13 @@ A maintained fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-C
 | All `…Updated` / `…UpdatedAt` sensors are real timestamps | HA shows them in your time zone and format |
 | Coolant temperature in °C and distance to service in km, with device classes | Correct units, graphs and statistics |
 | New **VIN** diagnostic sensor | Handy for dashboards and support |
+| **Log in again** without removing the integration: Settings → Devices & services → the integration → ⋮ → **Reconfigure** | A login problem no longer means delete + re-add (and re-checking every entity) |
+| Expired logins are detected (refused refresh token, or repeated HTTP 401) and HA shows its **re-authentication** notice | Upstream silently kept serving the last data when the login died |
+| New **Login required** problem sensor | Show the re-login need on a dashboard or send a notification from an automation |
 
 The HA domain stays `lynkco`, so switching from upstream keeps your existing config entry and entities.
 
 ## Roadmap
-- Re-authenticate / reconfigure from the integration page (no more delete and re-add after a login problem).
 - Buttons and switches for flash lights, honk, honk + flash, pre-climate and engine (the services already exist).
 
 ## Table of Contents
@@ -150,6 +152,7 @@ For a comprehensive list of all entities, including detailed descriptions and ad
 
 ## Troubleshooting
 
+- **"Login required" is on / HA asks to re-authenticate**: open the integration and choose **Reconfigure** (or follow the notice), then log in with Browser Login. Settings and entities are kept.
 - **Direct Login fails / gets stuck**: This is expected — see [Login Methods](#login-methods). Use Browser Login instead.
 - **2FA Code Issues**: Ensure the code is entered correctly and within its validity period. Generate a new code if issues persist.
 - **Connection Issues**: Check that your vehicle is in an area with good cellular reception and that your Lynk & Co account is active and not facing any service disruptions.

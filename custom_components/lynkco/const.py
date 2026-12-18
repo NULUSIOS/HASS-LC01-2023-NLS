@@ -34,6 +34,7 @@ DEFAULT_CHARGE_BELOW_PERCENT = 70
 DATA_EXPECTED_STATE = "expected_state_monitor"
 DATA_IS_FORCE_UPDATE = "is_force_update"
 DATA_STORED_DATA = "stored_data"
+DATA_AUTH_FAILED = "auth_failed"
 
 # Service keys
 SERVICE_REFRESH_TOKENS_KEY = "refresh_tokens"

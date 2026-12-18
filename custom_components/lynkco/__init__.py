@@ -6,6 +6,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import config_validation as config_validation
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.device_registry import DeviceEntry
@@ -16,6 +17,7 @@ from homeassistant.helpers.entity_registry import (
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
+    DATA_AUTH_FAILED,
     CONFIG_DARK_HOURS_END,
     CONFIG_DARK_HOURS_START,
     CONFIG_SCAN_INTERVAL_KEY,
@@ -219,7 +221,7 @@ async def setup_data_coordinator(hass: HomeAssistant, entry: ConfigEntry):
         hass,
         _LOGGER,
         name=f"{DOMAIN}_{entry.entry_id}_vehicle_data",
-        update_method=lambda: update_data(hass, entry),
+        update_method=lambda: update_data_tracking_auth(hass, entry),
         update_interval=timedelta(minutes=update_interval_minutes),
         request_refresh_debouncer=Debouncer(hass, _LOGGER, cooldown=10, immediate=True),
     )
@@ -232,6 +234,22 @@ async def setup_data_coordinator(hass: HomeAssistant, entry: ConfigEntry):
         )
 
     await coordinator.async_config_entry_first_refresh()
+
+
+async def update_data_tracking_auth(hass: HomeAssistant, entry: ConfigEntry):
+    """Run update_data and remember whether the login has failed.
+
+    A ConfigEntryAuthFailed makes Home Assistant start its re-authentication
+    flow; the flag drives the "Login required" binary sensor.
+    """
+    entry_data = hass.data[DOMAIN][entry.entry_id]
+    try:
+        data = await update_data(hass, entry)
+    except ConfigEntryAuthFailed:
+        entry_data[DATA_AUTH_FAILED] = True
+        raise
+    entry_data[DATA_AUTH_FAILED] = False
+    return data
 
 
 async def update_data(hass: HomeAssistant, entry: ConfigEntry):

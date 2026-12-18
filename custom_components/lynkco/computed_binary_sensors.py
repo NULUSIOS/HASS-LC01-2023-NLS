@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -20,6 +21,7 @@ from .const import (
     DEFAULT_SERVICE_DUE_DAYS,
     DEFAULT_SERVICE_DUE_KM,
     DEFAULT_STALE_HOURS,
+    DATA_AUTH_FAILED,
     DOMAIN,
 )
 
@@ -224,6 +226,36 @@ class NeedsChargingSensor(LynkCoComputedBinarySensor):
         return level < below and idle and self._is_parked()
 
 
+class LoginRequiredSensor(LynkCoComputedBinarySensor):
+    """On when the Lynk & Co login has expired and a re-login is needed.
+
+    Home Assistant also shows a "Reconfigure" notice for the integration; this
+    sensor makes the same state usable on dashboards and in automations.
+    """
+
+    def __init__(self, coordinator, entry, vin):
+        super().__init__(coordinator, entry, vin, "login_required", "Login required", "mdi:account-key")
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_interval(
+                self.hass, lambda _now: self.async_write_ha_state(), timedelta(minutes=1)
+            )
+        )
+
+    @property
+    def available(self):
+        return True
+
+    @property
+    def is_on(self):
+        entry_data = self.hass.data.get(DOMAIN, {}).get(self._entry.entry_id, {})
+        if entry_data.get(DATA_AUTH_FAILED):
+            return True
+        return bool(self._entry.async_get_active_flows(self.hass, {SOURCE_REAUTH}))
+
+
 def create_computed_binary_sensors(coordinator, entry, vin):
     return [
         cls(coordinator, entry, vin)
@@ -233,5 +265,6 @@ def create_computed_binary_sensors(coordinator, entry, vin):
             BulbFaultSensor,
             ServiceDueSoonSensor,
             NeedsChargingSensor,
+            LoginRequiredSensor,
         )
     ]
