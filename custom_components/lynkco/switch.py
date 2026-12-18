@@ -1,6 +1,7 @@
 """Pre-climate (pre-heating / cooling) switch."""
 
 from datetime import timedelta
+import logging
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import callback
@@ -12,6 +13,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     COORDINATOR,
     DATA_EXPECTED_STATE,
+    DATA_IS_FORCE_UPDATE,
     DOMAIN,
     EXPECTED_STATE_CLIMATE_OFF,
     EXPECTED_STATE_CLIMATE_ON,
@@ -29,17 +31,18 @@ from .controls_common import (
     entry_data,
 )
 from .remote_control_manager import (
-    force_update_data,
     start_climate,
     start_engine,
     stop_climate,
     stop_engine,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 # How long to show the requested state while waiting for the car to confirm.
 PENDING_TIMEOUT = timedelta(minutes=3)
 # Re-read the car this long after a timed run should have ended.
-END_CHECK_DELAY = timedelta(seconds=30)
+END_CHECK_DELAY = timedelta(seconds=5)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -110,8 +113,23 @@ class PreClimateSwitch(CoordinatorEntity, SwitchEntity):
             )
 
     async def _end_check(self, _now):
+        """The chosen duration is over. The car doesn't always honour the
+        duration it was sent, so if it still reports pre-climate on, stop it."""
         self._cancel_end_check = None
-        await force_update_data(self.hass, self._entry)
+        entry_data(self.hass, self._entry)[DATA_IS_FORCE_UPDATE] = True
+        await self.coordinator.async_refresh()
+        if self._reported() is not False:
+            _LOGGER.info("Pre-climate still on after its duration, sending stop")
+            self._pending = (False, dt_util.utcnow())
+            self.async_write_ha_state()
+            await self._expect(EXPECTED_STATE_CLIMATE_OFF)
+            try:
+                await stop_climate(self.hass, self._vin)
+            except Exception:
+                self._pending = None
+                self.async_write_ha_state()
+                raise
+        self._set_end(None)
 
     async def async_will_remove_from_hass(self):
         if self._cancel_end_check:
