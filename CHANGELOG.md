@@ -1,0 +1,19 @@
+# Changelog
+
+## v1.12.1
+- Fix: "Login required" was always on.
+- Proper units and device classes for every numeric field: 12V voltage in V (was tenths of a volt), altitude in m, fuel in L, odometer and trip meters in km, speeds in km/h, temperatures in °C, charge time in min, days and hours to service.
+- Periodic re-checks now run in the event loop (fixes a thread-safety error in the log).
+
+## v1.12.0
+- Log in again without removing the integration: the integration's menu → **Reconfigure**.
+- Expired logins are detected (refused refresh token, or the car-data server rejecting the login twice) and Home Assistant shows its re-authentication notice, instead of silently keeping old data.
+- New **Login required** problem sensor.
+
+## v1.11.0
+- Built-in **Open** (unavailable while data is stale), **Data stale**, **Bulb fault**, **Service due soon** and **Needs charging** problem sensors, with thresholds in the options.
+- All "updated" fields are real timestamps; new **VIN** sensor.
+
+## v1.10.3
+- Lock and unlock now refresh the car's data until the new state is reported, so Home Assistant shows the change within seconds instead of at the next poll.
+- Fixed the expected-state monitor, which compared against entity IDs that never matched.
