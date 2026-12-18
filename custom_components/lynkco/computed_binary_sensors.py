@@ -7,6 +7,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -97,6 +98,11 @@ class LynkCoComputedBinarySensor(CoordinatorEntity, BinarySensorEntity):
             name=f"Lynk & Co {vin}",
         )
 
+    @callback
+    def _async_tick(self, _now):
+        """Re-evaluate time-based state; runs in the event loop."""
+        self.async_write_ha_state()
+
     def _option(self, key, default):
         return self._entry.options.get(key, default)
 
@@ -132,7 +138,7 @@ class DataStaleSensor(LynkCoComputedBinarySensor):
         await super().async_added_to_hass()
         self.async_on_remove(
             async_track_time_interval(
-                self.hass, lambda _now: self.async_write_ha_state(), timedelta(minutes=5)
+                self.hass, self._async_tick, timedelta(minutes=5)
             )
         )
 
@@ -240,7 +246,7 @@ class LoginRequiredSensor(LynkCoComputedBinarySensor):
         await super().async_added_to_hass()
         self.async_on_remove(
             async_track_time_interval(
-                self.hass, lambda _now: self.async_write_ha_state(), timedelta(minutes=1)
+                self.hass, self._async_tick, timedelta(minutes=1)
             )
         )
 
