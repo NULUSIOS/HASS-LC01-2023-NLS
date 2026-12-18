@@ -15,6 +15,8 @@ from .const import (
     DOMAIN,
     EXPECTED_STATE_CLIMATE_OFF,
     EXPECTED_STATE_CLIMATE_ON,
+    EXPECTED_STATE_ENGINE_OFF,
+    EXPECTED_STATE_ENGINE_ON,
 )
 from .controls_common import (
     DATA_CLIMATE_ENDS,
@@ -26,7 +28,13 @@ from .controls_common import (
     device_info,
     entry_data,
 )
-from .remote_control_manager import force_update_data, start_climate, stop_climate
+from .remote_control_manager import (
+    force_update_data,
+    start_climate,
+    start_engine,
+    stop_climate,
+    stop_engine,
+)
 
 # How long to show the requested state while waiting for the car to confirm.
 PENDING_TIMEOUT = timedelta(minutes=3)
@@ -36,7 +44,13 @@ END_CHECK_DELAY = timedelta(seconds=30)
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id][COORDINATOR]
-    async_add_entities([PreClimateSwitch(hass, entry, coordinator, entry.data.get("vin"))])
+    vin = entry.data.get("vin")
+    async_add_entities(
+        [
+            PreClimateSwitch(hass, entry, coordinator, vin),
+            RemoteEngineSwitch(hass, entry, coordinator, vin),
+        ]
+    )
 
 
 class PreClimateSwitch(CoordinatorEntity, SwitchEntity):
@@ -116,7 +130,12 @@ class PreClimateSwitch(CoordinatorEntity, SwitchEntity):
         self._pending = (True, dt_util.utcnow())
         self.async_write_ha_state()
         await self._expect(EXPECTED_STATE_CLIMATE_ON)
-        await start_climate(self.hass, self._vin, level, minutes)
+        try:
+            await start_climate(self.hass, self._vin, level, minutes)
+        except Exception:
+            self._pending = None  # command not sent: show the car's real state again
+            self.async_write_ha_state()
+            raise
         self._set_end(dt_util.utcnow() + timedelta(minutes=minutes))
 
     async def async_turn_off(self, **kwargs) -> None:
@@ -124,4 +143,77 @@ class PreClimateSwitch(CoordinatorEntity, SwitchEntity):
         self.async_write_ha_state()
         self._set_end(None)
         await self._expect(EXPECTED_STATE_CLIMATE_OFF)
-        await stop_climate(self.hass, self._vin)
+        try:
+            await stop_climate(self.hass, self._vin)
+        except Exception:
+            self._pending = None  # command not sent: show the car's real state again
+            self.async_write_ha_state()
+            raise
+
+
+class RemoteEngineSwitch(CoordinatorEntity, SwitchEntity):
+    """Remote engine start / stop. Disabled by default: enable it under the
+    integration's entities if you want it. Runs for the Pre-climate duration.
+    Like every command, it is refused while the car is driving."""
+
+    _attr_icon = "mdi:engine"
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, hass, entry, coordinator, vin):
+        super().__init__(coordinator)
+        self._entry = entry
+        self._vin = vin
+        self._attr_name = "Lynk & Co Remote engine"
+        self._attr_unique_id = f"{vin}_remote_engine_switch"
+        self._attr_device_info = device_info(vin)
+        self._pending = None
+
+    def _reported(self):
+        data = self.coordinator.data or {}
+        value = data.get("vehicle_shadow", {}).get("bvs", {}).get("engineStatus")
+        if value == "ENGINE_RUNNING":
+            return True
+        if value == "ENGINE_OFF":
+            return False
+        return None
+
+    @property
+    def is_on(self):
+        reported = self._reported()
+        if self._pending is not None:
+            target, since = self._pending
+            if reported == target or dt_util.utcnow() - since > PENDING_TIMEOUT:
+                self._pending = None
+            else:
+                return target
+        return reported
+
+    async def _expect(self, state):
+        monitor = entry_data(self.hass, self._entry).get(DATA_EXPECTED_STATE)
+        if monitor is not None:
+            await monitor.expect_state(state, self.hass, self._entry)
+
+    async def async_turn_on(self, **kwargs) -> None:
+        minutes = entry_data(self.hass, self._entry).get(
+            DATA_CLIMATE_MINUTES, DEFAULT_CLIMATE_MINUTES
+        )
+        self._pending = (True, dt_util.utcnow())
+        self.async_write_ha_state()
+        await self._expect(EXPECTED_STATE_ENGINE_ON)
+        try:
+            await start_engine(self.hass, self._vin, minutes)
+        except Exception:
+            self._pending = None  # command not sent: show the car's real state again
+            self.async_write_ha_state()
+            raise
+
+    async def async_turn_off(self, **kwargs) -> None:
+        self._pending = (False, dt_util.utcnow())
+        self.async_write_ha_state()
+        await self._expect(EXPECTED_STATE_ENGINE_OFF)
+        try:
+            await stop_engine(self.hass, self._vin)
+        except Exception:
+            self._pending = None  # command not sent: show the car's real state again
+            self.async_write_ha_state()
+            raise
