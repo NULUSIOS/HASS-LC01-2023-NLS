@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.14.0
+- **Pre-climate ends** countdown sensor for runs started from Home Assistant.
+- The Pre-climate switch keeps the state you chose until the car confirms it, so it no longer flips back and forth.
+- Home Assistant now enforces the pre-climate duration: when the countdown ends and the car still reports pre-climate on, it sends the stop. (The car itself usually runs its standard 30 minutes whatever duration is sent.)
+- **Pre-climate level** is marked as under testing: the API accepts it, but it is not confirmed that the car uses it.
+- New **Remote engine** switch (start / stop), disabled by default.
+- Safety: every remote command except "stop pre-climate" first re-reads the car and is refused while the car is moving.
+
 ## v1.13.0
 - New buttons: **Flash lights**, **Honk**, **Honk and flash**, **Refresh data**.
 - New **Pre-climate** switch (pre-heating / cooling). It shows what the car reports and refreshes until the car confirms after you switch it.

@@ -17,15 +17,21 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class ClimateLevelSelect(SelectEntity, RestoreEntity):
+    """Under testing: the API accepts a level, but it is not yet confirmed that
+    the car uses it (the official app always runs at 22 °C)."""
+
     _attr_options = [level.lower() for level in CLIMATE_LEVELS]
     _attr_icon = "mdi:thermometer-lines"
 
     def __init__(self, hass, entry, vin):
         self._entry = entry
-        self._attr_name = "Lynk & Co Pre-climate level"
+        self._attr_name = "Lynk & Co Pre-climate level (testing)"
         self._attr_unique_id = f"{vin}_climate_level"
         self._attr_device_info = device_info(vin)
         self._attr_current_option = DEFAULT_CLIMATE_LEVEL.lower()
+        self._attr_extra_state_attributes = {
+            "note": "Under testing: not yet confirmed that the car uses this level."
+        }
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
