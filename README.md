@@ -17,7 +17,7 @@ A maintained fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-C
 | New **Open** problem sensor: on when the parked car is unlocked or any door, window, trunk or sunroof is open; **unavailable while data is stale** | One sensor for "did I leave the car open?" that never reports old data as open |
 | New **Bulb fault**, **Service due soon** and **Needs charging** problem sensors, with thresholds in the integration options | Replaces the usual template helpers |
 | All `…Updated` / `…UpdatedAt` sensors are real timestamps | HA shows them in your time zone and format |
-| Coolant temperature in °C and distance to service in km, with device classes | Correct units, graphs and statistics |
+| Proper units and device classes for every numeric field (12V voltage in V, altitude in m, fuel in L, speeds, distances, temperatures, durations) | Correct units, graphs, statistics and unit conversion |
 | New **VIN** diagnostic sensor | Handy for dashboards and support |
 | **Log in again** without removing the integration: Settings → Devices & services → the integration → ⋮ → **Reconfigure** | A login problem no longer means delete + re-add (and re-checking every entity) |
 | Expired logins are detected (refused refresh token, or repeated HTTP 401) and HA shows its **re-authentication** notice | Upstream silently kept serving the last data when the login died |

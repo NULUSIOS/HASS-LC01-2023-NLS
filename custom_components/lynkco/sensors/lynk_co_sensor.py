@@ -1,6 +1,10 @@
 import logging
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -9,6 +13,41 @@ from homeassistant.util import dt as dt_util
 from ..const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
+
+
+_D = SensorDeviceClass
+_M = SensorStateClass.MEASUREMENT
+_T = SensorStateClass.TOTAL_INCREASING
+
+# Units, device classes and scaling for raw API fields, keyed by data path.
+# (unit, device_class, state_class, scale)
+FIELD_SPECS = {
+    "vehicle_record.position.altitude": ("m", _D.DISTANCE, _M, None),
+    "vehicle_record.position.latitude": ("°", None, None, None),
+    "vehicle_record.position.longitude": ("°", None, None, None),
+    "vehicle_record.battery.voltage": ("V", _D.VOLTAGE, _M, 0.1),
+    "vehicle_record.battery.chargeLevel": ("%", _D.BATTERY, _M, None),
+    "vehicle_record.electricStatus.chargeLevel": ("%", _D.BATTERY, _M, None),
+    "vehicle_record.electricStatus.timeToFullyCharged": ("min", _D.DURATION, None, None),
+    "vehicle_record.electricStatus.distanceToEmptyOnBatteryOnly": ("km", _D.DISTANCE, _M, None),
+    "vehicle_record.fuel.level": ("L", _D.VOLUME_STORAGE, _M, None),
+    "vehicle_record.fuel.distanceToEmpty": ("km", _D.DISTANCE, _M, None),
+    "vehicle_record.fuel.averageConsumption": ("L/100km", None, _M, None),
+    "vehicle_record.fuel.averageConsumptionLatestDrivingCycle": ("L/100km", None, _M, None),
+    "vehicle_record.odometer.odometerKm": ("km", _D.DISTANCE, _T, None),
+    "vehicle_record.odometer.odometerMile": ("mi", _D.DISTANCE, _T, None),
+    "vehicle_record.climate.interiorTemp.temp": ("°C", _D.TEMPERATURE, _M, None),
+    "vehicle_record.climate.exteriorTemp.temp": ("°C", _D.TEMPERATURE, _M, None),
+    "vehicle_record.trip.avgSpeed": ("km/h", _D.SPEED, _M, None),
+    "vehicle_record.trip.avgSpeedLastDrivingCycle": ("km/h", _D.SPEED, _M, None),
+    "vehicle_record.trip.tripMeter": ("km", _D.DISTANCE, _T, None),
+    "vehicle_record.trip.tripMeter2": ("km", _D.DISTANCE, _T, None),
+    "vehicle_record.speed.speed": ("km/h", _D.SPEED, _M, None),
+    "vehicle_record.maintenanceStatus.distanceToService": ("km", _D.DISTANCE, _M, None),
+    "vehicle_record.maintenanceStatus.daysToService": ("d", _D.DURATION, None, None),
+    "vehicle_record.maintenanceStatus.engineHoursToService": ("h", _D.DURATION, None, None),
+    "vehicle_record.maintenanceStatus.engineCoolantTemperature": ("°C", _D.TEMPERATURE, _M, None),
+}
 
 
 def _is_timestamp_path(data_path):
@@ -33,6 +72,11 @@ class LynkCoSensor(CoordinatorEntity, SensorEntity):
         self._name = name
         self._data_path = data_path.split(".")
         self._state_mapping = state_mapping
+        self._scale = None
+        spec = FIELD_SPECS.get(data_path)
+        if spec:
+            unit_of_measurement, spec_class, state_class, self._scale = spec
+            device_class = device_class or spec_class
         self._attr_native_unit_of_measurement = unit_of_measurement
         self._attr_state_class = state_class
         if device_class is None and _is_timestamp_path(self._data_path):
@@ -67,6 +111,8 @@ class LynkCoSensor(CoordinatorEntity, SensorEntity):
             return dt_util.parse_datetime(str(data))
         if self._state_mapping:
             return self._state_mapping.get(data, data)
+        if self._scale is not None and isinstance(data, (int, float)):
+            return round(data * self._scale, 2)
         return data
 
     @property
