@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.13.0
+- New buttons: **Flash lights**, **Honk**, **Honk and flash**, **Refresh data**.
+- New **Pre-climate** switch (pre-heating / cooling). It shows what the car reports and refreshes until the car confirms after you switch it.
+- New **Pre-climate level** (low / medium / high) and **Pre-climate duration** (1–30 min) controls, used by the switch and remembered across restarts.
+- Remote engine start stays available as a service only.
+
 ## v1.12.1
 - Fix: "Login required" was always on.
 - Proper units and device classes for every numeric field: 12V voltage in V (was tenths of a volt), altitude in m, fuel in L, odometer and trip meters in km, speeds in km/h, temperatures in °C, charge time in min, days and hours to service.

@@ -19,6 +19,7 @@ A maintained fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-C
 | All `…Updated` / `…UpdatedAt` sensors are real timestamps | HA shows them in your time zone and format |
 | Proper units and device classes for every numeric field (12V voltage in V, altitude in m, fuel in L, speeds, distances, temperatures, durations) | Correct units, graphs, statistics and unit conversion |
 | New **VIN** diagnostic sensor | Handy for dashboards and support |
+| Buttons for **Flash lights**, **Honk**, **Honk and flash**, **Refresh data**, plus a **Pre-climate** switch with level and duration controls | Upstream offered these only as services, so they couldn't simply be put on a dashboard |
 | **Log in again** without removing the integration: Settings → Devices & services → the integration → ⋮ → **Reconfigure** | A login problem no longer means delete + re-add (and re-checking every entity) |
 | Expired logins are detected (refused refresh token, or repeated HTTP 401) and HA shows its **re-authentication** notice | Upstream silently kept serving the last data when the login died |
 | New **Login required** problem sensor | Show the re-login need on a dashboard or send a notification from an automation |
@@ -26,7 +27,6 @@ A maintained fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-C
 The HA domain stays `lynkco`, so switching from upstream keeps your existing config entry and entities.
 
 ## Roadmap
-- Buttons and switches for flash lights, honk, honk + flash, pre-climate and engine (the services already exist).
 
 ## Table of Contents
 - [Introduction](#introduction)
