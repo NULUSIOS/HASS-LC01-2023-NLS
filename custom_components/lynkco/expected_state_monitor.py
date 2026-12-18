@@ -24,25 +24,18 @@ class ExpectedStateMonitor:
         self.expected_states = {}
         self.loop_running = False
         self.lock = asyncio.Lock()
+        # Each expected state maps to a data path in coordinator.data and the
+        # values that mean the state has been reached.
         self.state_map = {
-            EXPECTED_STATE_ENGINE_ON: (
-                "binary_sensor.lynk_co_vehicle_is_running",
-                "on",
+            EXPECTED_STATE_ENGINE_ON: ("vehicle_shadow.bvs.engineStatus", ("ENGINE_RUNNING",)),
+            EXPECTED_STATE_ENGINE_OFF: ("vehicle_shadow.bvs.engineStatus", ("ENGINE_OFF",)),
+            EXPECTED_STATE_UNLOCKED: ("vehicle_shadow.vls.doorLocksStatus", ("DOOR_LOCKS_STATUS_UNLOCKED",)),
+            EXPECTED_STATE_LOCKED: (
+                "vehicle_shadow.vls.doorLocksStatus",
+                ("DOOR_LOCKS_STATUS_LOCKED", "DOOR_LOCKS_STATUS_SAFE_LOCKED"),
             ),
-            EXPECTED_STATE_ENGINE_OFF: (
-                "binary_sensor.lynk_co_vehicle_is_running",
-                "off",
-            ),
-            EXPECTED_STATE_UNLOCKED: ("lock.lynk_co_locks", "unlocked"),
-            EXPECTED_STATE_LOCKED: ("lock.lynk_co_locks", "locked"),
-            EXPECTED_STATE_CLIMATE_ON: (
-                "binary_sensor.lynk_co_pre_climate_active",
-                "on",
-            ),
-            EXPECTED_STATE_CLIMATE_OFF: (
-                "binary_sensor.lynk_co_pre_climate_active",
-                "off",
-            ),
+            EXPECTED_STATE_CLIMATE_ON: ("vehicle_shadow.vcs.preclimateActive", (True,)),
+            EXPECTED_STATE_CLIMATE_OFF: ("vehicle_shadow.vcs.preclimateActive", (False,)),
         }
 
     async def expect_state(self, state, hass, entry):
@@ -92,9 +85,11 @@ class ExpectedStateMonitor:
         to_remove = []
         now = datetime.now()
         for state, timestamp in self.expected_states.items():
-            entity_id, expected_value = self.state_map[state]
-            actual_value = current_states.get(entity_id)
-            if actual_value == expected_value:
+            data_path, expected_values = self.state_map[state]
+            actual_value = current_states or {}
+            for key in data_path.split("."):
+                actual_value = actual_value.get(key) if isinstance(actual_value, dict) else None
+            if actual_value in expected_values:
                 _LOGGER.info(f"State {state} reached the expected value.")
                 to_remove.append(state)
             elif (now - timestamp) > timedelta(minutes=3):
