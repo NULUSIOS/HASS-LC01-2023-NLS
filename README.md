@@ -1,20 +1,38 @@
-# Lynk & Co Home Assistant Custom Component
+# Lynk & Co 01 (2023) · NLS — Home Assistant integration
 
+A maintained fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-Co) (originally by Tobias Laross and Daniel Hultgren) for the **pre-facelift Lynk & Co 01 (model years up to 2024/early 2025)**, the cars that still use the legacy `connectedcar.cloud` platform.
 
-## Introduction
-This custom component allows Home Assistant users to integrate and control their Lynk & Co 01 (Pre-facelift 2025) vehicles directly from Home Assistant.
-It provides the functionality for multiple users to control pre climate and sensor monitoring.
-A service to start and stop the engine is included as well as lock and unlock doors, and monitor various vehicle
-statuses like battery level, fuel level, and climate control status, enhancing the smart home experience with vehicle management.
-This has been tested on european models only.
+## Why this fork exists
+- **The older 01 is no longer a focus upstream.** Upstream development is not focused on the older 01, and the newer integrations target cars released in or after 2025.
+- **HA didn't notice lock/unlock from its own buttons.** The lock entity sent the command but never re-read the car, so Home Assistant only saw the change at the next scheduled poll (every few hours by default).
+- **Stale data looked like an open car.** When a parked car goes to sleep, the cloud keeps returning an old snapshot with door and window states set to `UNKNOWN`, and those were easy to read as "open" or "unlocked".
+- **Common checks needed template helpers.** Things like "is the car open?", "is a bulb broken?", "service due soon?" and proper units and timestamps all needed hand-made helpers in every install.
+
+## What's different from upstream
+| Change | Why |
+|---|---|
+| Lock / unlock now refresh the car's data every 5–30 s until the new state is reported (max 3 min) | HA shows the new lock state within seconds instead of hours |
+| Fixed the "expected state" monitor (it compared against hard-coded entity IDs that never matched) | Engine, climate and lock services now stop polling as soon as the car confirms |
+| New **Data stale** problem sensor: on when the car hasn't reported for N hours (default 24) or statuses are `UNKNOWN` | Makes a sleeping car or broken cloud session visible |
+| New **Open** problem sensor: on when the parked car is unlocked or any door, window, trunk or sunroof is open; **unavailable while data is stale** | One sensor for "did I leave the car open?" that never reports old data as open |
+| New **Bulb fault**, **Service due soon** and **Needs charging** problem sensors, with thresholds in the integration options | Replaces the usual template helpers |
+| All `…Updated` / `…UpdatedAt` sensors are real timestamps | HA shows them in your time zone and format |
+| Coolant temperature in °C and distance to service in km, with device classes | Correct units, graphs and statistics |
+| New **VIN** diagnostic sensor | Handy for dashboards and support |
+
+The HA domain stays `lynkco`, so switching from upstream keeps your existing config entry and entities.
+
+## Roadmap
+- Re-authenticate / reconfigure from the integration page (no more delete and re-add after a login problem).
+- Buttons and switches for flash lights, honk, honk + flash, pre-climate and engine (the services already exist).
 
 ## Table of Contents
-- [Warning](#warning-warning)
 - [Introduction](#introduction)
+- [Why this fork exists](#why-this-fork-exists)
+- [What's different from upstream](#whats-different-from-upstream)
 - [Installation](#installation)
   - [Prerequisites](#prerequisites)
-  - [Adding the Custom Repository to HACS](#adding-the-custom-repository-to-hacs)
-  - [Installing the Integration](#installing-the-integration)
+  - [Installing from the Home Assistant Marketplace](#installing-from-the-home-assistant-marketplace)
 - [Configuration](#configuration)
   - [Initial Setup](#initial-setup)
   - [Login Methods](#login-methods)
@@ -35,17 +53,12 @@ Before installing this component, make sure you have:
 - Access to your Lynk & Co account credentials.
 - Your vehicle's VIN.
 
-### Adding the Custom Repository to HACS
-1. Navigate to HACS in Home Assistant.
-2. Go to "Integrations".
-3. Click on the three dots in the top right corner and select "Custom repositories".
-4. Enter the URL of this GitHub repository.
-5. Select "Integration" in the "Category" dropdown.
-6. Click "Add".
+### Installing from the Home Assistant Marketplace
+1. Go to **Settings → Marketplace**.
+2. Select **Add from link** and enter `NULUSIOS/HASS-LC01-2023-NLS`.
+3. Install **Lynk & Co 01 (2023) · NLS** and restart Home Assistant when asked.
 
-### Installing the Integration
-1. Find the Lynk & Co integration in the HACS Integrations section and click "Install".
-2. Restart Home Assistant.
+Switching from the upstream integration: remove the upstream repository in the Marketplace only (not under Devices & services), install this one and restart. Your config entry and entities are kept.
 
 ## Configuration
 Configure this integration through the Home Assistant UI.
@@ -73,6 +86,9 @@ Options can be configured through the Options Flow in the Home Assistant UI:
 3. Adjust settings such as scan interval and dark hours:
    - Configure the scan interval (in minutes) to control how frequently your vehicle's data is updated.
    - Set the start and end times for "dark hours" to limit automatic data updates during certain hours.
+   - Hours without a report before data counts as stale (default 24).
+   - "Service due soon" thresholds in km (default 500) and days (default 15).
+   - "Needs charging" battery threshold in % (default 70).
 
 ## Features and Usage
 The device will auto-update once every other hour by default and is configurable in the options flow to update every 1-24 hours.
@@ -124,6 +140,11 @@ Binary sensors indicate specific vehicle states that have a true or false condit
 
 - **Pre Climate Active**: Indicates whether the pre-climate control system is active, ensuring the vehicle's interior is at a comfortable temperature before you enter. It uses the icon `mdi:air-conditioner` to visually represent this feature in the Home Assistant UI.
 - **Vehicle is Running**: Shows if the vehicle's engine is currently running. This sensor is on if car is running either normally or by start engine service.
+- **Open** *(problem)*: the parked car is unlocked or a door, window, trunk or sunroof is open. Unavailable while data is stale.
+- **Data stale** *(problem)*: no report from the car for the configured hours, or door/window statuses are unknown.
+- **Bulb fault** *(problem)*: a bulb reports a fault while the car is parked.
+- **Service due soon** *(problem)*: distance or days to service below the configured thresholds.
+- **Needs charging** *(problem)*: battery below the configured %, charger idle, car parked.
 
 For a comprehensive list of all entities, including detailed descriptions and additional sensors, please refer to [Detailed Entities Information](entities.md).
 
@@ -140,5 +161,6 @@ Contributions are welcome! You can contribute by reporting issues, suggesting fe
 This project is licensed under the MIT License - see the LICENSE file for details.
 
 ## Acknowledgements
+- Based on [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-Co) by Tobias Laross, Daniel Hultgren and contributors. All credit for the original integration goes to them.
 - Thanks to everyone who has contributed to this project by reporting issues, suggesting features, or submitting pull requests.
 - Appreciation to the Home Assistant community for their continuous support and contributions to the ecosystem.

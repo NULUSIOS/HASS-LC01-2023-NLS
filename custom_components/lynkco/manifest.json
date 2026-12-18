@@ -1,9 +1,8 @@
 {
     "domain": "lynkco",
-    "name": "Lynk & Co",
+    "name": "Lynk & Co 01 (2023) · NLS",
     "codeowners": [
-        "@Donkie",
-        "@TobiasLaross"
+        "@NULUSIOS"
     ],
     "config_flow": true,
     "documentation": "https://github.com/NULUSIOS/HASS-LC01-2023-NLS",
@@ -13,5 +12,5 @@
         "requests>=2.31.0",
         "pkce>=1.0.3"
     ],
-    "version": "1.11.0"
+    "version": "1.11.1"
 }
