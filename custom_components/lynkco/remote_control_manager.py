@@ -6,13 +6,75 @@ from .const import (
     DOMAIN,
 )
 import aiohttp
+from homeassistant.exceptions import HomeAssistantError
 
 from .token_manager import get_ccc_token, get_user_id
 
 _LOGGER = logging.getLogger(__name__)
 
+# usageMode values that mean someone is using/driving the car.
+DRIVING_USAGE_MODES = ("DRIVING",)
+
+
+def _get(data, path):
+    for key in path.split("."):
+        if not isinstance(data, dict):
+            return None
+        data = data.get(key)
+    return data
+
+
+def _entry_data_for_vin(hass, vin):
+    for value in hass.data.get(DOMAIN, {}).values():
+        if isinstance(value, dict) and COORDINATOR in value:
+            if _get(value[COORDINATOR].data, "vehicle_record.vin") in (None, vin):
+                return value
+    return None
+
+
+def driving_reason(data):
+    """Return why the car looks like it is being driven, or None."""
+    speed = _get(data, "vehicle_record.speed.speed")
+    try:
+        if speed is not None and float(speed) > 0:
+            return f"speed {speed} km/h"
+    except (TypeError, ValueError):
+        pass
+    usage = _get(data, "vehicle_shadow.bvs.usageMode")
+    if usage in DRIVING_USAGE_MODES:
+        return f"usage mode {usage}"
+    return None
+
+
+async def ensure_not_driving(hass, vin, command):
+    """Refresh the car's data and refuse remote commands while it is driving."""
+    entry_data = _entry_data_for_vin(hass, vin)
+    if entry_data is None:
+        return
+    coordinator = entry_data[COORDINATOR]
+    entry_data[DATA_IS_FORCE_UPDATE] = True  # fetch even during dark hours
+    await coordinator.async_refresh()
+    data = coordinator.data or {}
+    _LOGGER.debug(
+        "Pre-command check for %s: usageMode=%s engine=%s speed=%s",
+        command,
+        _get(data, "vehicle_shadow.bvs.usageMode"),
+        _get(data, "vehicle_shadow.bvs.engineStatus"),
+        _get(data, "vehicle_record.speed.speed"),
+    )
+    reason = driving_reason(data)
+    if reason:
+        _LOGGER.warning("Refused %s: the car appears to be driving (%s)", command, reason)
+        raise HomeAssistantError(
+            f"Not sent: the car appears to be driving ({reason})."
+        )
+
 
 async def make_http_request(hass, url, data, vin):
+    command = url.rsplit("/", 1)[-1]
+    # Stopping pre-climate is always allowed; everything else waits for a parked car.
+    if not (command == "climate" and data.get("command") == "STOP"):
+        await ensure_not_driving(hass, vin, f"{command} {data.get('command', '')}".strip())
     ccc_token = await get_ccc_token(hass)
     user_id = await get_user_id(hass, ccc_token, vin)
     headers = {
