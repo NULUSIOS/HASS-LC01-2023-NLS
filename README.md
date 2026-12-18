@@ -27,6 +27,7 @@ A maintained fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-C
 The HA domain stays `lynkco`, so switching from upstream keeps your existing config entry and entities.
 
 ## Roadmap
+- Ideas welcome: open an issue.
 
 ## Table of Contents
 - [Introduction](#introduction)
