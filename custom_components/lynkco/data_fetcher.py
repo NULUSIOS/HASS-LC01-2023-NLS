@@ -3,7 +3,7 @@ import logging
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
 
-from .token_manager import get_ccc_token, refresh_tokens
+from .token_manager import get_ccc_token, refresh_tokens, set_auth_failed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,12 +48,14 @@ async def async_fetch_vehicle_data(hass, url, _retry=True):
         ) as session:
             async with session.get(url, headers=headers) as response:
                 if response.status == 200:
+                    set_auth_failed(hass, False)
                     return await response.json()
                 if response.status == 401:
                     if _retry:
                         _LOGGER.warning("Vehicle data returned 401, refreshing tokens")
                         await refresh_tokens(hass)
                         return await async_fetch_vehicle_data(hass, url, _retry=False)
+                    set_auth_failed(hass, True)
                     raise ConfigEntryAuthFailed(
                         "Lynk & Co rejected the login, please log in again."
                     )

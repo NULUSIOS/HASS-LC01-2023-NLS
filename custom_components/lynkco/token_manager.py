@@ -11,6 +11,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.storage import Store
 
 from .const import (
+    DATA_AUTH_FAILED,
     DOMAIN,
     STORAGE_CCC_TOKEN_KEY,
     STORAGE_REFRESH_TOKEN_KEY,
@@ -52,6 +53,11 @@ async def get_ccc_token(hass):
     return ccc_token
 
 
+def set_auth_failed(hass, failed: bool) -> None:
+    """Remember whether the Lynk & Co login is rejected (for the Login required sensor)."""
+    hass.data.setdefault(DOMAIN, {})[DATA_AUTH_FAILED] = failed
+
+
 def get_token_storage(hass):
     if DOMAIN not in hass.data:
         hass.data[DOMAIN] = {}
@@ -70,6 +76,7 @@ async def refresh_tokens(hass):
     refresh_token = tokens.get(STORAGE_REFRESH_TOKEN_KEY)
     if refresh_token is None:
         _LOGGER.error("Refresh token is None, re-authenticate")
+        set_auth_failed(hass, True)
         raise ConfigEntryAuthFailed("Token has expired, please re-authenticate.")
     headers = {
         "user-agent": "LynkCo/3016 CFNetwork/1492.0.1 Darwin/23.3.0",
@@ -99,6 +106,7 @@ async def refresh_tokens(hass):
                     stored_tokens[STORAGE_REFRESH_TOKEN_KEY] = new_refresh_token
                 else:
                     _LOGGER.error("New refresh token is None")
+                    set_auth_failed(hass, True)
                     raise ConfigEntryAuthFailed(
                         "Token has expired, please re-authenticate."
                     )
@@ -110,6 +118,7 @@ async def refresh_tokens(hass):
                         stored_tokens[STORAGE_CCC_TOKEN_KEY] = ccc_token
                     else:
                         _LOGGER.error("New ccc token is None, please re-authenticate")
+                        set_auth_failed(hass, True)
                         raise ConfigEntryAuthFailed(
                             "Token has expired, please re-authenticate."
                         )
@@ -124,6 +133,7 @@ async def refresh_tokens(hass):
                     response.status,
                     await response.text(),
                 )
+                set_auth_failed(hass, True)
                 raise ConfigEntryAuthFailed(
                     "Lynk & Co login has expired, please log in again."
                 )

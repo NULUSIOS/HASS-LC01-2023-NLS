@@ -250,8 +250,7 @@ class LoginRequiredSensor(LynkCoComputedBinarySensor):
 
     @property
     def is_on(self):
-        entry_data = self.hass.data.get(DOMAIN, {}).get(self._entry.entry_id, {})
-        if entry_data.get(DATA_AUTH_FAILED):
+        if self.hass.data.get(DOMAIN, {}).get(DATA_AUTH_FAILED):
             return True
         return bool(self._entry.async_get_active_flows(self.hass, {SOURCE_REAUTH}))
 
