@@ -1,4 +1,4 @@
-from .lynk_co_sensor import LynkCoSensor
+from .lynk_co_sensor import LynkCoSensor, LynkCoVinSensor
 
 
 def create_sensors(coordinator, vin):
@@ -33,5 +33,6 @@ def create_sensors(coordinator, vin):
             "Lynk & Co Airbag Status Updated At",
             "vehicle_shadow.vrs.airbagStatus.updatedAt",
         ),
+        LynkCoVinSensor(coordinator, vin),
     ]
     return sensors

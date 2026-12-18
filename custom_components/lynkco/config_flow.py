@@ -9,6 +9,14 @@ import voluptuous as vol
 from homeassistant import config_entries
 
 from .const import (
+    CONFIG_CHARGE_BELOW_PERCENT,
+    CONFIG_SERVICE_DUE_DAYS,
+    CONFIG_SERVICE_DUE_KM,
+    CONFIG_STALE_HOURS,
+    DEFAULT_CHARGE_BELOW_PERCENT,
+    DEFAULT_SERVICE_DUE_DAYS,
+    DEFAULT_SERVICE_DUE_KM,
+    DEFAULT_STALE_HOURS,
     CONFIG_2FA_KEY,
     CONFIG_DARK_HOURS_END,
     CONFIG_DARK_HOURS_START,
@@ -295,6 +303,22 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     CONFIG_DARK_HOURS_END,
                     default=self.config_entry.options.get(CONFIG_DARK_HOURS_END, 5),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0, max=23)),
+                vol.Required(
+                    CONFIG_STALE_HOURS,
+                    default=self.config_entry.options.get(CONFIG_STALE_HOURS, DEFAULT_STALE_HOURS),
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=168)),
+                vol.Required(
+                    CONFIG_SERVICE_DUE_KM,
+                    default=self.config_entry.options.get(CONFIG_SERVICE_DUE_KM, DEFAULT_SERVICE_DUE_KM),
+                ): vol.All(vol.Coerce(int), vol.Range(min=0, max=50000)),
+                vol.Required(
+                    CONFIG_SERVICE_DUE_DAYS,
+                    default=self.config_entry.options.get(CONFIG_SERVICE_DUE_DAYS, DEFAULT_SERVICE_DUE_DAYS),
+                ): vol.All(vol.Coerce(int), vol.Range(min=0, max=365)),
+                vol.Required(
+                    CONFIG_CHARGE_BELOW_PERCENT,
+                    default=self.config_entry.options.get(CONFIG_CHARGE_BELOW_PERCENT, DEFAULT_CHARGE_BELOW_PERCENT),
+                ): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
             }
         )
 

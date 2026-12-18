@@ -59,7 +59,11 @@
         "data": {
           "scan_interval": "Scan Interval (minutes)",
           "dark_hours_start": "Start of dark hours interval (not automatic updates during interval)",
-          "dark_hours_end": "End of dark hours interval (not automatic updates during interval)"
+          "dark_hours_end": "End of dark hours interval (not automatic updates during interval)",
+          "stale_hours": "Hours without a report before car data counts as stale",
+          "service_due_km": "'Service due soon' below this many km",
+          "service_due_days": "'Service due soon' below this many days",
+          "charge_below_percent": "'Needs charging' below this battery %"
         }
       }
     }

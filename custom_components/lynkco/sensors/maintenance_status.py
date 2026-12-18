@@ -1,3 +1,5 @@
+from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+
 from .lynk_co_sensor import LynkCoSensor
 
 
@@ -8,6 +10,9 @@ def create_sensors(coordinator, vin):
             vin,
             "Lynk & Co Distance To Service",
             "vehicle_record.maintenanceStatus.distanceToService",
+            "km",
+            device_class=SensorDeviceClass.DISTANCE,
+            state_class=SensorStateClass.MEASUREMENT,
         ),
         LynkCoSensor(
             coordinator,
@@ -26,6 +31,9 @@ def create_sensors(coordinator, vin):
             vin,
             "Lynk & Co Engine Coolant Temperature",
             "vehicle_record.maintenanceStatus.engineCoolantTemperature",
+            "°C",
+            device_class=SensorDeviceClass.TEMPERATURE,
+            state_class=SensorStateClass.MEASUREMENT,
         ),
         LynkCoSensor(
             coordinator,

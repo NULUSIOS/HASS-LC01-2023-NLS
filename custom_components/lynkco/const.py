@@ -21,6 +21,14 @@ CONFIG_REDIRECT_URI_KEY = "redirect_uri"
 CONFIG_SCAN_INTERVAL_KEY = "scan_interval"
 CONFIG_DARK_HOURS_START = "dark_hours_start"
 CONFIG_DARK_HOURS_END = "dark_hours_end"
+CONFIG_STALE_HOURS = "stale_hours"
+CONFIG_SERVICE_DUE_KM = "service_due_km"
+CONFIG_SERVICE_DUE_DAYS = "service_due_days"
+CONFIG_CHARGE_BELOW_PERCENT = "charge_below_percent"
+DEFAULT_STALE_HOURS = 24
+DEFAULT_SERVICE_DUE_KM = 500
+DEFAULT_SERVICE_DUE_DAYS = 15
+DEFAULT_CHARGE_BELOW_PERCENT = 70
 
 # Hass data constants
 DATA_EXPECTED_STATE = "expected_state_monitor"

@@ -4,6 +4,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.device_registry import DeviceInfo
 
+from .computed_binary_sensors import create_computed_binary_sensors
 from .const import COORDINATOR, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -35,6 +36,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 "vehicle_record.position.canBeTrusted",
             ),
         ]
+        + create_computed_binary_sensors(coordinator, entry, vin)
     )
 
 
