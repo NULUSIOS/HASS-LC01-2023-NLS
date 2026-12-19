@@ -40,7 +40,9 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
     hass.data[_DATA_FRONTEND] = True
 
     www = Path(__file__).parent / "www"
-    manifest = json.loads((Path(__file__).parent / "manifest.json").read_text())
+    manifest = await hass.async_add_executor_job(
+        lambda: json.loads((Path(__file__).parent / "manifest.json").read_text())
+    )
     version = manifest.get("version", "0")
 
     await hass.http.async_register_static_paths(

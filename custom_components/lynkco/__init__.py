@@ -254,7 +254,10 @@ async def update_data(hass: HomeAssistant, entry: ConfigEntry):
         not is_interval_spanning_two_days
         and dark_hours_start <= now.hour < dark_hours_end
     )
-    if not is_force_update and (is_current_time_in_dark_hours):
+    # Dark hours only skip *repeat* polls. With no data yet (HA just started or
+    # the integration was reloaded) fetch anyway, or every entity stays
+    # unavailable until the dark hours end.
+    if not is_force_update and is_current_time_in_dark_hours and combined_data:
         _LOGGER.debug("Skipping automatic update due to time restrictions.")
         return combined_data
 
