@@ -5,6 +5,11 @@
         "@NULUSIOS"
     ],
     "config_flow": true,
+    "dependencies": [
+        "http",
+        "frontend",
+        "websocket_api"
+    ],
     "documentation": "https://github.com/NULUSIOS/HASS-LC01-2023-NLS",
     "iot_class": "cloud_polling",
     "issue_tracker": "https://github.com/NULUSIOS/HASS-LC01-2023-NLS/issues",
