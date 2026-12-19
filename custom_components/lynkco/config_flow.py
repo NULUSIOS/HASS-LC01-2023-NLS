@@ -9,6 +9,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 
 from .const import (
+    CONFIG_CAR_NAME_KEY,
     CONFIG_CHARGE_BELOW_PERCENT,
     CONFIG_SERVICE_DUE_DAYS,
     CONFIG_SERVICE_DUE_KM,
@@ -132,13 +133,23 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 reason=reason,
             )
 
-        # Create new entry
-        return self.async_create_entry(
-            title="Lynk & Co",
-            data={CONFIG_VIN_KEY: vin},
-            description_placeholders={
-                "additional_configuration": "You can adjust the update interval and other options from the integration's configuration."
-            },
+        # New entry: ask for the car's name first (the car does not send it).
+        self._new_vin = vin
+        return await self.async_step_car_name()
+
+    async def async_step_car_name(self, user_input=None):
+        """Ask what the car is called; shown in HA and on the dashboard card."""
+        if user_input is not None:
+            name = (user_input.get(CONFIG_CAR_NAME_KEY) or "").strip() or "Lynk & Co"
+            return self.async_create_entry(
+                title=name,
+                data={CONFIG_VIN_KEY: self._new_vin},
+            )
+        return self.async_show_form(
+            step_id="car_name",
+            data_schema=vol.Schema(
+                {vol.Required(CONFIG_CAR_NAME_KEY, default="Lynk & Co 01"): str}
+            ),
         )
 
     async def async_step_user(self, user_input=None):
@@ -300,11 +311,15 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 class OptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None) -> config_entries.ConfigFlowResult:
         if user_input is not None:
+            name = (user_input.pop(CONFIG_CAR_NAME_KEY, "") or "").strip()
+            if name and name != self.config_entry.title:
+                self.hass.config_entries.async_update_entry(self.config_entry, title=name)
             # Save the options and conclude the options flow
             return self.async_create_entry(title="", data=user_input)
 
         data_schema = vol.Schema(
             {
+                vol.Required(CONFIG_CAR_NAME_KEY, default=self.config_entry.title): str,
                 vol.Required(
                     CONFIG_SCAN_INTERVAL_KEY,
                     default=self.config_entry.options.get(

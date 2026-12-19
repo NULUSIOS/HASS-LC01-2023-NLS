@@ -145,6 +145,8 @@ class LynkCoCard extends HTMLElement {
   disconnectedCallback() {
     clearInterval(this._tick);
     clearInterval(this._agoTimer);
+    this._popup = null;
+    this._renderDialog("");
   }
 
   /* ---------- data ---------- */
@@ -200,8 +202,9 @@ class LynkCoCard extends HTMLElement {
   }
 
   get _t() {
-    const lang = (this._hass && (this._hass.locale?.language || this._hass.language)) || "en";
-    return TXT[lang.slice(0, 2)] || TXT.en;
+    const lang =
+      this._config?.language || (this._hass && (this._hass.locale?.language || this._hass.language)) || "en";
+    return TXT[String(lang).slice(0, 2)] || TXT.en;
   }
 
   _state(part) {
@@ -387,7 +390,7 @@ class LynkCoCard extends HTMLElement {
     out.push(
       this._state("hood") === "open"
         ? `<path class="badfill" d="M40 105 Q30 187 40 270 L150 282 Q140 187 150 93 Z"/>`
-        : `<path class="${cls("hood")}" d="M152 96 Q143 187 152 280"/>`
+        : `<path class="${cls("hood")}" d="M222 100 Q96 187 222 274"/>`
     );
     out.push(
       this._state("trunk") === "open"
@@ -594,8 +597,64 @@ class LynkCoCard extends HTMLElement {
           <span>${cab != null ? `<ha-icon icon="mdi:car-seat"></ha-icon>${Math.round(cab)}°` : ""}${ext != null ? ` · ${t.outside} ${Math.round(ext)}°` : ""}</span>
           ${this._id("preclimate_switch") ? chip : ""}
         </div>
-        ${popup}
       </ha-card>`;
+    this._bind(root);
+    this._renderDialog(popup);
+  }
+
+  /* Pop-ups live on the page itself, not inside the card: a theme that gives
+     cards a glass effect (backdrop-filter) would trap a fixed overlay inside
+     the card's frame. They copy the card's own look so they match the theme. */
+  _renderDialog(html) {
+    if (!html) {
+      if (this._dlg) {
+        this._dlg.remove();
+        this._dlg = null;
+        document.removeEventListener("keydown", this._onKey);
+      }
+      return;
+    }
+    if (!this._dlg) {
+      this._dlg = document.createElement("div");
+      this._dlg.attachShadow({ mode: "open" });
+      document.body.appendChild(this._dlg);
+      this._onKey = (ev) => {
+        if (ev.key === "Escape") {
+          this._popup = null;
+          this._render(true);
+        }
+      };
+      document.addEventListener("keydown", this._onKey);
+    }
+    const host = getComputedStyle(this);
+    const card = this.shadowRoot && this.shadowRoot.querySelector("ha-card");
+    const cs = card ? getComputedStyle(card) : null;
+    const vars = [
+      "--primary-text-color", "--secondary-text-color", "--secondary-background-color",
+      "--divider-color", "--primary-color", "--card-background-color", "--ha-card-background",
+    ]
+      .map((v) => [v, host.getPropertyValue(v)])
+      .filter(([, val]) => val && val.trim())
+      .map(([v, val]) => `${v}:${val.trim()};`)
+      .join("");
+    let sheet = "";
+    if (cs) {
+      const bg = cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)" ? cs.backgroundColor : "";
+      sheet = [
+        bg ? `background-color:${bg};` : "",
+        cs.backgroundImage && cs.backgroundImage !== "none" ? `background-image:${cs.backgroundImage};` : "",
+        cs.backdropFilter && cs.backdropFilter !== "none"
+          ? `backdrop-filter:${cs.backdropFilter};-webkit-backdrop-filter:${cs.backdropFilter};`
+          : "backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);",
+        cs.borderTopWidth !== "0px" ? `border:${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor};` : "",
+        cs.boxShadow && cs.boxShadow !== "none" ? `box-shadow:${cs.boxShadow};` : "",
+      ].join("");
+    }
+    const radius = cs ? cs.borderTopLeftRadius : "16px";
+    this._dlg.style.cssText = `position:relative;z-index:9;${vars}font-family:${host.fontFamily};color:${host.color};`;
+    const root = this._dlg.shadowRoot;
+    root.innerHTML = `<style>${STYLE}
+      .sheet { ${sheet} --lc-radius:${radius}; }</style>${html}`;
     this._bind(root);
   }
 
@@ -682,8 +741,8 @@ const STYLE = `
   .bad { fill:var(--lc-red); opacity:.95; } circle.bad, path.bad { fill:none; stroke:var(--lc-red); stroke-width:4; }
   rect.bad.thin { fill:var(--lc-red); stroke:none; }
   .badfill { fill:var(--lc-red); opacity:.45; stroke:var(--lc-red); stroke-width:2; }
-  .port { fill:none; stroke:var(--secondary-text-color); stroke-width:2; opacity:.6; }
-  .port.on { stroke:var(--lc-teal); opacity:1; } .port.charging { fill:var(--lc-teal); stroke:var(--lc-teal); opacity:1; animation:pulse 1.6s infinite; }
+  .port { fill:none; stroke:var(--lc-teal); stroke-width:2; opacity:.85; }
+  .port.on { fill:var(--lc-teal); opacity:1; } .port.charging { fill:var(--lc-teal); stroke:var(--lc-teal); opacity:1; animation:pulse 1.6s infinite; }
   @keyframes pulse { 50% { opacity:.35; } }
   .draw .body { fill:#2f4f9e; stroke:#1d2f60; stroke-width:2; }
   .draw .glass { fill:#151a22; } .draw .roof { fill:#1a1a1a; } .draw .pane { fill:#0d0f14; stroke:#333; }
@@ -711,19 +770,23 @@ const STYLE = `
   .climate ha-icon { --mdc-icon-size:16px; }
   .chip { background:var(--secondary-background-color); border-radius:10px; padding:5px 10px; color:var(--primary-text-color); cursor:pointer; display:flex; align-items:center; gap:4px; }
   .chip.active { color:var(--lc-teal); box-shadow:0 0 0 1px var(--lc-teal) inset; }
-  .backdrop { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10; display:flex; align-items:flex-end; justify-content:center; }
-  .sheet { background:var(--card-background-color, #1c1c1c); width:100%; max-width:460px; max-height:85vh; overflow:auto;
-    border-radius:18px 18px 0 0; padding:14px 16px 22px; box-sizing:border-box; }
-  @media (min-width:700px) { .backdrop { align-items:center; } .sheet { border-radius:18px; } }
-  .sh { display:flex; justify-content:space-between; align-items:center; font-size:16px; font-weight:500; margin-bottom:10px; }
+  .backdrop { position:fixed; inset:0; z-index:9; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.4); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  .sheet { background-color:var(--ha-card-background, var(--card-background-color, #1c1c1c)); color:var(--primary-text-color);
+    width:calc(100% - 32px); max-width:380px; max-height:80vh; overflow:auto; border-radius:var(--lc-radius, 16px);
+    padding:12px 16px 14px; box-sizing:border-box; }
+  @media (max-width:600px) { .backdrop { align-items:flex-end; }
+    .sheet { width:100%; max-width:none; border-radius:var(--lc-radius, 16px) var(--lc-radius, 16px) 0 0; padding-bottom:22px; max-height:85vh; } }
+  .sh { display:flex; justify-content:space-between; align-items:center; font-size:16px; font-weight:500; margin-bottom:6px; }
   .sh ha-icon { cursor:pointer; --mdc-icon-size:22px; }
-  .pgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0 10px; }
+  .pgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 8px; }
   .pb { padding:10px; display:flex; align-items:center; gap:8px; font-size:14px; } .pb ha-icon { --mdc-icon-size:22px; position:relative; }
   .pb > div { position:relative; } .pb small { display:block; font-size:11px; color:var(--secondary-text-color); }
-  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:14px; padding:7px 0; border-bottom:1px solid var(--divider-color); }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:14px; line-height:1.3; padding:5px 0; border-bottom:1px solid var(--divider-color); }
+  .row:last-of-type { border-bottom:none; }
   .row .good { color:var(--lc-green); } .row .warn { color:var(--lc-orange); } .row .bad { color:var(--lc-red); fill:none; }
   .row .mono { font-family:monospace; font-size:12px; }
-  .sec { font-size:13px; color:var(--secondary-text-color); margin:14px 0 2px; }
+  .sec { font-size:12px; color:var(--secondary-text-color); margin:10px 0 0; }
   .dur { display:flex; align-items:center; gap:8px; } .dur input { width:140px; accent-color:var(--lc-teal); }
   select { background:var(--secondary-background-color); color:var(--primary-text-color); border:none; border-radius:8px; padding:5px 8px; }
 `;

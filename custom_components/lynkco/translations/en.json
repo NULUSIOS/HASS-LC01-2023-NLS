@@ -50,6 +50,13 @@
       "reauth_confirm": {
         "title": "Log in to Lynk & Co again",
         "description": "Lynk & Co no longer accepts the saved login, so the car's data and commands have stopped working. Log in again to continue. Your settings and entities are kept."
+      },
+      "car_name": {
+        "title": "Name your car",
+        "description": "What do you call this car? It is shown in Home Assistant and on the Lynk & Co dashboard card. You can change it later in the integration's options.",
+        "data": {
+          "car_name": "Car name"
+        }
       }
     }
   },
@@ -57,6 +64,7 @@
     "step": {
       "init": {
         "data": {
+          "car_name": "Car name (shown on the dashboard card)",
           "dark_hours_end": "End of dark hours interval (not automatic updates during interval)",
           "dark_hours_start": "Start of dark hours interval (not automatic updates during interval)",
           "scan_interval": "Scan Interval (minutes)",
