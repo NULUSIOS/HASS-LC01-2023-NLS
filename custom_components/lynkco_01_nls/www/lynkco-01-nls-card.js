@@ -4,13 +4,15 @@
  * type: custom:lynkco-01-nls-card
  * name: My car            (optional; the car does not send its nickname)
  * image: /local/car.png   (optional; a 600x375 top view, front to the left)
+ * preview: open          (optional; draw everything open, for checking the drawing only)
+ * photo: false           (optional; show the built-in drawing even if a photo was uploaded)
  * tank_size: 42           (litres; fuel % = litres / tank_size)
  * driver_side: left       (left = left-hand drive)
  * entry: <config entry id> (optional, when you have more than one car)
  * entities: { key: entity_id }  (optional overrides)
  */
 
-const CARD_VERSION = "3.1.0";
+const CARD_VERSION = "3.1.1";
 const HOLD_MS = 1200;
 
 const TXT = {
@@ -80,14 +82,15 @@ const TXT = {
 
 /* Parts of the car, in the 600x375 picture (front left, right side of the car at the top). */
 const PARTS = {
-  door_passenger: { side: "R", x1: 240, x2: 338 },
-  door_passenger_rear: { side: "R", x1: 344, x2: 444 },
-  door_driver: { side: "L", x1: 240, x2: 338 },
-  door_driver_rear: { side: "L", x1: 344, x2: 444 },
-  win_passenger: { side: "R", x1: 252, x2: 334 },
-  win_passenger_rear: { side: "R", x1: 350, x2: 436 },
-  win_driver: { side: "L", x1: 252, x2: 334 },
-  win_driver_rear: { side: "L", x1: 350, x2: 436 },
+  // Measured on a real 2023 01 photo fitted bumper-to-bumper (x 18 → 586).
+  door_passenger: { side: "R", x1: 182, x2: 318 },
+  door_passenger_rear: { side: "R", x1: 322, x2: 456 },
+  door_driver: { side: "L", x1: 182, x2: 318 },
+  door_driver_rear: { side: "L", x1: 322, x2: 456 },
+  win_passenger: { side: "R", x1: 213, x2: 316 },
+  win_passenger_rear: { side: "R", x1: 328, x2: 430 },
+  win_driver: { side: "L", x1: 213, x2: 316 },
+  win_driver_rear: { side: "L", x1: 328, x2: 430 },
 };
 
 const ENTITY_KEYS = {
@@ -175,7 +178,7 @@ class LynkCoCard extends HTMLElement {
      axis, so open or folded mirrors only change how far it reaches up and down. */
   async _preparePhoto(car) {
     const version = car && car.image_version;
-    if (this._config.image || !version) {
+    if (this._config.image || this._config.photo === false || !version) {
       this._photo = null;
       return;
     }
@@ -268,6 +271,9 @@ class LynkCoCard extends HTMLElement {
   }
 
   _state(part) {
+    // preview: open shows every door, window and flap open (for checking the
+    // drawing); it does not change anything on the car.
+    if (this._config.preview === "open") return "open";
     const v = this._v(ENTITY_KEYS[part]);
     if (BAD.includes(v) || /UNKNOWN/i.test(v)) return "unknown";
     return /CLOSED/i.test(v) ? "closed" : "open";
@@ -447,29 +453,36 @@ class LynkCoCard extends HTMLElement {
     const sr = this._state("sunroof");
     out.push(
       sr === "open"
-        ? `<rect class="badfill" x="273" y="133" width="80" height="106" rx="8"/>`
-        : `<rect class="${cls("sunroof")}" x="273" y="133" width="80" height="106" rx="8"/>`
+        ? `<rect class="badfill" x="266" y="133" width="90" height="106" rx="8"/>`
+        : `<rect class="${cls("sunroof")}" x="266" y="133" width="90" height="106" rx="8"/>`
     );
     // Hood and tailgate.
     out.push(
       this._state("hood") === "open"
-        ? `<path class="badfill" d="M40 105 Q30 187 40 270 L150 282 Q140 187 150 93 Z"/>`
-        : `<path class="${cls("hood")}" d="M184 90 C160 112 143 150 143 187 C143 224 160 262 184 284"/>`
+        ? `<path class="badfill" d="M95 89 L169 89 C150 104 133.5 140 133.5 187 C133.5 234 150 270 169 285 L95 285 C52 281 30 250 27 187 C30 124 52 93 95 89 Z"/>`
+        : `<path class="${cls("hood")}" d="M169 89 C150 104 133.5 140 133.5 187 C133.5 234 150 270 169 285"/>`
     );
     out.push(
       this._state("trunk") === "open"
-        ? `<path class="badfill" d="M528 100 Q560 187 528 275 L572 262 Q590 187 572 112 Z"/>`
-        : `<path class="${cls("trunk")}" d="M532 110 Q548 187 532 265"/>`
+        ? `<path class="badfill" d="M495 100 L570 100 Q597 187 570 274 L495 274 Z"/>`
+        : `<path class="${cls("trunk")}" d="M570 98 Q598 187 570 280"/>`
     );
     // Tank flap: rear, passenger side. Charge port: front, driver side (cable state only).
-    const tankY = L ? 80 : 295;
-    out.push(`<circle class="${cls("tank")} thin" cx="490" cy="${tankY}" r="7"/>`);
+    // Fuel door outline as it shows in a top view (long and thin, on the rear
+    // fender); mirrored to the other side when the driver sits on the right.
+    const tankD = "M469 71.8 C478 71 500 72.5 507 75.5 C509.5 77 507.5 78.6 503 78.6 C490 78.6 475 77.2 469 75.6 C466 74.6 466 72.4 469 71.8 Z";
+    const tankT = L ? "" : ` transform="translate(0 374) scale(1 -1)"`;
+    out.push(
+      this._state("tank") === "open"
+        ? `<path class="badfill"${tankT} d="${tankD}"/>`
+        : `<path class="${cls("tank")} thin"${tankT} d="${tankD}"/>`
+    );
     const cable = this._v("charger_connection_status");
     const charging = /charg/i.test(this._v("charge_state") || "") && !/idle|not/i.test(this._v("charge_state") || "");
     const plugged = cable && !/disconnect|not/i.test(cable) && !BAD.includes(cable);
-    const portY = L ? 292 : 73;
+    const portY = L ? 290 : 74;
     out.push(
-      `<rect class="${charging ? "port charging" : plugged ? "port on" : "port"}" x="196" y="${portY}" width="16" height="10" rx="3"/>`
+      `<rect class="${this._config.preview === "open" ? "badfill" : charging ? "port charging" : plugged ? "port on" : "port"}" x="158" y="${portY}" width="16" height="10" rx="3"/>`
     );
     return out.join("");
   }
@@ -479,13 +492,13 @@ class LynkCoCard extends HTMLElement {
     // No wheels: seen from straight above, the 01's 20" wheels sit under the body.
     return `
       <g class="draw">
-        <path class="body" d="M18 187 C18 110 40 70 90 70 C250 70 440 68 520 74 C560 77 586 120 586 187 C586 254 560 297 520 300 C440 306 250 304 90 304 C40 304 18 264 18 187 Z"/>
-        <path class="glass" d="M250 86 C228 84 204 86 184 90 C160 112 143 150 143 187 C143 224 160 262 184 284 C204 288 228 290 250 288 Z"/>
+        <path class="body" d="M18 187 C18 110 40 70 90 70 C250 70 440 68 530 74 C574 77 588 104 588 187 C588 270 574 297 530 300 C440 306 250 304 90 304 C40 304 18 264 18 187 Z"/>
+        <path class="glass" d="M250 86 C222 85 194 87 169 89 C150 104 133.5 140 133.5 187 C133.5 234 150 270 169 285 C194 287 222 289 250 288 Z"/>
         <path class="roof" d="M250 86 C340 87 440 89 518 92 C534 130 536 160 536 187 C536 214 534 244 518 282 C440 285 340 287 250 288 Z"/>
-        <rect class="pane" x="357" y="133" width="82" height="106" rx="8"/>
-        <rect class="pane" x="273" y="133" width="80" height="106" rx="8"/>
+        <rect class="pane" x="360" y="133" width="82" height="106" rx="8"/>
+        <rect class="pane" x="266" y="133" width="90" height="106" rx="8"/>
         <path class="glass" d="M518 92 C552 99 566 136 566 187 C566 238 552 275 518 282 C534 244 536 214 536 187 C536 160 534 130 518 92 Z"/>
-        <rect class="mirror" x="232" y="56" width="12" height="19" rx="6" transform="rotate(38 238 70)"/><rect class="mirror" x="232" y="299" width="12" height="19" rx="6" transform="rotate(-38 238 304)"/>
+        <rect class="mirror" x="199" y="56" width="12" height="19" rx="6" transform="rotate(38 205 70)"/><rect class="mirror" x="199" y="299" width="12" height="19" rx="6" transform="rotate(-38 205 304)"/>
         <path class="lamp" d="M34 118 C40 100 54 88 78 83"/><path class="lamp" d="M34 256 C40 274 54 286 78 291"/>
       </g>`;
   }

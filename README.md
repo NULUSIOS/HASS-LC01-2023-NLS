@@ -229,6 +229,8 @@ Options (all optional):
 |---|---|---|
 | `name` | the integration's car name | Name shown on the card |
 | `image` | your uploaded photo, else the built-in drawing | A 600×375 picture laid out like the built-in drawing, e.g. `/local/my-car.png`. For a real photo, use **Car photo** in the integration's options instead (see above) |
+| `photo` | `true` | `false` shows the built-in drawing even when a photo is uploaded |
+| `preview` | off | `open` draws every door, window and flap open, to check how the drawing looks. Nothing is sent to the car |
 | `tank_size` | `42` | Fuel tank in litres; fuel % = litres / tank size |
 | `driver_side` | `left` | `right` for right-hand drive |
 | `language` | your HA language | `el` or `en` |
