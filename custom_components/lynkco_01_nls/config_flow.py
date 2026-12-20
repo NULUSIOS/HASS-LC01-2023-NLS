@@ -7,9 +7,13 @@ import aiohttp
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.helpers.selector import FileSelector, FileSelectorConfig
 
+from .car_image import ACCEPT, InvalidImage, async_remove_image, async_store_image
 from .const import (
+    CONFIG_CAR_IMAGE,
     CONFIG_CAR_NAME_KEY,
+    CONFIG_REMOVE_CAR_IMAGE,
     CONFIG_CHARGE_BELOW_PERCENT,
     CONFIG_SERVICE_DUE_DAYS,
     CONFIG_SERVICE_DUE_KM,
@@ -336,12 +340,25 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 class OptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None) -> config_entries.ConfigFlowResult:
+        errors = {}
         if user_input is not None:
-            name = (user_input.pop(CONFIG_CAR_NAME_KEY, "") or "").strip()
-            if name and name != self.config_entry.title:
-                self.hass.config_entries.async_update_entry(self.config_entry, title=name)
-            # Save the options and conclude the options flow
-            return self.async_create_entry(title="", data=user_input)
+            user_input = dict(user_input)
+            file_id = user_input.pop(CONFIG_CAR_IMAGE, None)
+            remove = user_input.pop(CONFIG_REMOVE_CAR_IMAGE, False)
+            try:
+                if file_id:
+                    await async_store_image(self.hass, self.config_entry.entry_id, file_id)
+                elif remove:
+                    await async_remove_image(self.hass, self.config_entry.entry_id)
+            except InvalidImage as err:
+                _LOGGER.warning("Car photo not accepted: %s", err)
+                errors[CONFIG_CAR_IMAGE] = "invalid_image"
+            if not errors:
+                name = (user_input.pop(CONFIG_CAR_NAME_KEY, "") or "").strip()
+                if name and name != self.config_entry.title:
+                    self.hass.config_entries.async_update_entry(self.config_entry, title=name)
+                # Save the options and conclude the options flow
+                return self.async_create_entry(title="", data=user_input)
 
         data_schema = vol.Schema(
             {
@@ -376,6 +393,8 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     CONFIG_CHARGE_BELOW_PERCENT,
                     default=self.config_entry.options.get(CONFIG_CHARGE_BELOW_PERCENT, DEFAULT_CHARGE_BELOW_PERCENT),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+                vol.Optional(CONFIG_CAR_IMAGE): FileSelector(FileSelectorConfig(accept=ACCEPT)),
+                vol.Optional(CONFIG_REMOVE_CAR_IMAGE, default=False): bool,
             }
         )
 
@@ -383,4 +402,5 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=data_schema,
+            errors=errors,
         )

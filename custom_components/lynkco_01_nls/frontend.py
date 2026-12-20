@@ -15,6 +15,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
+from .car_image import CarImageView, image_version
 from .const import CONFIG_SCAN_INTERVAL_KEY, CONFIG_VIN_KEY, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,6 +51,7 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
     )
     add_extra_js_url(hass, f"{CARD_URL}?v={version}")
     websocket_api.async_register_command(hass, ws_entities)
+    hass.http.register_view(CarImageView())
     hass.data.setdefault(DOMAIN, {})["_version"] = version
 
 
@@ -72,6 +74,7 @@ def ws_entities(hass: HomeAssistant, connection, msg) -> None:
                 "title": entry.title,
                 "vin": vin,
                 "scan_minutes": max(60, entry.options.get(CONFIG_SCAN_INTERVAL_KEY, 240)),
+                "image_version": image_version(hass, entry.entry_id),
                 "entities": entities,
             }
         )

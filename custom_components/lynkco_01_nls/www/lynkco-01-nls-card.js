@@ -10,7 +10,7 @@
  * entities: { key: entity_id }  (optional overrides)
  */
 
-const CARD_VERSION = "3.0.0";
+const CARD_VERSION = "3.1.0";
 const HOLD_MS = 1200;
 
 const TXT = {
@@ -161,11 +161,71 @@ class LynkCoCard extends HTMLElement {
       this._version = res.version;
       this._car = car || null;
       this._map = { ...((car && car.entities) || {}), ...(this._config.entities || {}) };
+      this._preparePhoto(car);
     } catch (e) {
       this._error = String(e && e.message ? e.message : e);
       this._map = { ...(this._config.entities || {}) };
     }
     this._loading = false;
+    this._render(true);
+  }
+
+  /* The owner's photo from the integration options (not the `image:` card option).
+     Placed by length: front bumper at x=18, rear bumper at x=586, centred on the car's
+     axis, so open or folded mirrors only change how far it reaches up and down. */
+  async _preparePhoto(car) {
+    const version = car && car.image_version;
+    if (this._config.image || !version) {
+      this._photo = null;
+      return;
+    }
+    const key = `${car.entry_id}/${version}`;
+    if (this._photo && this._photo.key === key && Date.now() < this._photo.expires) return;
+    try {
+      const signed = await this._hass.callWS({
+        type: "auth/sign_path",
+        path: `/api/lynkco_01_nls/car_image/${car.entry_id}/${version}`,
+        expires: 86400,
+      });
+      const img = new Image();
+      img.src = signed.path;
+      await img.decode();
+      const W = img.naturalWidth, H = img.naturalHeight;
+      // Trim fully transparent margins.
+      let box = { x: 0, y: 0, w: W, h: H };
+      try {
+        const c = document.createElement("canvas");
+        c.width = W; c.height = H;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        g.drawImage(img, 0, 0);
+        const a = g.getImageData(0, 0, W, H).data;
+        let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let y = 0; y < H; y++) {
+          const row = y * W * 4;
+          for (let x = 0; x < W; x++) {
+            if (a[row + x * 4 + 3] > 24) {
+              if (x < x0) x0 = x; if (x > x1) x1 = x;
+              if (y < y0) y0 = y; if (y > y1) y1 = y;
+            }
+          }
+        }
+        if (x1 >= x0 && y1 >= y0) box = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+      } catch (e) { /* keep the whole image */ }
+      const s = 568 / box.w;
+      this._photo = {
+        key,
+        expires: Date.now() + 23 * 3600 * 1000,
+        url: signed.path,
+        x: 18 - box.x * s,
+        y: 187 - (box.y + box.h / 2) * s,
+        w: W * s,
+        h: H * s,
+        ratio: box.w / box.h,
+      };
+    } catch (e) {
+      console.warn("lynkco-01-nls-card: car photo not loaded", e);
+      this._photo = null;
+    }
     this._render(true);
   }
 
@@ -580,7 +640,11 @@ class LynkCoCard extends HTMLElement {
         </div>
         <div class="car" data-tap="car" role="button">
           <svg viewBox="0 0 600 375" aria-hidden="true">
-            ${img ? `<image href="${esc(img)}" x="0" y="0" width="600" height="375"/>` : this._defaultCar()}
+            ${img
+              ? `<image href="${esc(img)}" x="0" y="0" width="600" height="375"/>`
+              : this._photo
+                ? `<image href="${esc(this._photo.url)}" x="${this._photo.x.toFixed(2)}" y="${this._photo.y.toFixed(2)}" width="${this._photo.w.toFixed(2)}" height="${this._photo.h.toFixed(2)}" preserveAspectRatio="none"/>`
+                : this._defaultCar()}
             ${this._carSvg()}
           </svg>
         </div>

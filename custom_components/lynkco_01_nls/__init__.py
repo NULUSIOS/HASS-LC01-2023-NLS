@@ -65,6 +65,7 @@ from .remote_control_manager import (
     stop_honk,
     unlock_doors,
 )
+from .car_image import async_load_image_version, async_remove_image
 from .migration import async_finish_legacy_import
 from .token_manager import refresh_tokens
 
@@ -92,6 +93,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     # A car imported from the old `lynkco` domain: move its device and entities
     # (same entity IDs) before this entry creates any entity.
     await async_finish_legacy_import(hass, entry)
+    await async_load_image_version(hass, entry.entry_id)
 
     expected_state_monitor = ExpectedStateMonitor()
     hass.data[DOMAIN][entry.entry_id] = {
@@ -367,6 +369,11 @@ async def async_remove_config_entry_device(
 
     _LOGGER.debug(f"Device {device_entry.id} can be safely removed")
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Delete the car's photo when the car is removed."""
+    await async_remove_image(hass, entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
