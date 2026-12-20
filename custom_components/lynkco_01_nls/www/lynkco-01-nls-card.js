@@ -4,6 +4,7 @@
  * type: custom:lynkco-01-nls-card
  * name: My car            (optional; the car does not send its nickname)
  * image: /local/car.png   (optional; a 600x375 top view, front to the left)
+ * preview: open          (optional; draw everything open, for checking the drawing only)
  * photo: false           (optional; show the built-in drawing even if a photo was uploaded)
  * tank_size: 42           (litres; fuel % = litres / tank_size)
  * driver_side: left       (left = left-hand drive)
@@ -270,6 +271,9 @@ class LynkCoCard extends HTMLElement {
   }
 
   _state(part) {
+    // preview: open shows every door, window and flap open (for checking the
+    // drawing); it does not change anything on the car.
+    if (this._config.preview === "open") return "open";
     const v = this._v(ENTITY_KEYS[part]);
     if (BAD.includes(v) || /UNKNOWN/i.test(v)) return "unknown";
     return /CLOSED/i.test(v) ? "closed" : "open";
