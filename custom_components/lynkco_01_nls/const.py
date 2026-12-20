@@ -1,6 +1,6 @@
 """Constants for the Lynk & Co integration."""
 
-DOMAIN = "lynkco"
+DOMAIN = "lynkco_01_nls"
 COORDINATOR = "coordinator"
 STORAGE_VERSION = 1
 STORAGE_TOKEN_KEY = "token_storage"

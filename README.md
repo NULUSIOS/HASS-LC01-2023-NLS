@@ -1,6 +1,33 @@
 # Lynk & Co 01 (2023) · NLS — Home Assistant integration
 
-A maintained fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-Co) (originally by Tobias Laross and Daniel Hultgren) for the **pre-facelift Lynk & Co 01 (model years up to 2024/early 2025)**, the cars that still use the legacy `connectedcar.cloud` platform.
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=NULUSIOS&repository=HASS-LC01-2023-NLS&category=integration)
+
+Home Assistant integration **and dashboard card** for the **pre-facelift Lynk & Co 01 (model years up to 2024/early 2025)**, the cars that still use the legacy `connectedcar.cloud` platform. It started as a fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-Co) (originally by Tobias Laross and Daniel Hultgren) and is maintained for owners of the older 01.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/NULUSIOS/HASS-LC01-2023-NLS/main/docs/images/card-locked.png" width="300" alt="The dashboard card: top view of a locked car with battery, fuel and the lock, unlock, lights and honk buttons">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/NULUSIOS/HASS-LC01-2023-NLS/main/docs/images/card-open-charging.png" width="300" alt="The same card with the driver door, a window and the trunk open in red, unlocked and charging">
+</p>
+
+> **Upgrading from 2.x?** From 3.0.0 the integration has its own domain, `lynkco_01_nls`, so it can't clash with other Lynk & Co integrations. Your car moves over in one step with its login, settings, entity IDs and history: see [Upgrading from 2.x (domain `lynkco`)](#upgrading-from-2x-domain-lynkco).
+
+## The dashboard card
+The integration ships its own card, built for the 01. It loads automatically; nothing to add under Resources.
+
+- **Top view of your car**: every door, window, the hood, tailgate, front sunroof pane, tank flap and charge port. Closed parts are teal, open ones red, and a line under the car names what is open or wrong.
+- **Battery and fuel** with the car's own ranges, charging state and time to full.
+- **Hold-to-confirm** lock, unlock, lights and honk, so a stray tap never unlocks the car.
+- **Tap the car** for honk + lights, refresh, pre-climate with its countdown, remote engine start, duration and level, and a health list: tyres, oil, washer fluid, service, bulbs, airbags, 12V battery, coolant, odometer and consumption.
+- **Tap the name** to see how fresh each part of the data is, the connection state, and Refresh / Log in again.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/NULUSIOS/HASS-LC01-2023-NLS/main/docs/images/card-controls-health.png" width="300" alt="The controls and health pop-up">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/NULUSIOS/HASS-LC01-2023-NLS/main/docs/images/card-data-age.png" width="300" alt="The data age pop-up with Refresh and Log in again">
+</p>
+
+Tested on a real 01 (2023): unlocking from the card, opening a door and seeing it turn red within seconds, closing it and locking again from the card. The cloud is not instant, but every step showed up on the card on its own.
 
 ## Why this fork exists
 - **The older 01 is no longer a focus upstream.** Upstream development is not focused on the older 01, and the newer integrations target cars released in or after 2025.
@@ -23,27 +50,29 @@ A maintained fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-C
 | **Log in again** without removing the integration: Settings → Devices & services → the integration → ⋮ → **Reconfigure** | A login problem no longer means delete + re-add (and re-checking every entity) |
 | Expired logins are detected (refused refresh token, or repeated HTTP 401) and HA shows its **re-authentication** notice | Upstream silently kept serving the last data when the login died |
 | New **Login required** problem sensor | Show the re-login need on a dashboard or send a notification from an automation |
-| Built-in **dashboard card** (`custom:lynkco-card`): top view of the car with every door, window, the hood, tailgate, sunroof, tank flap and charge port, battery and fuel, hold-to-confirm buttons and pop-ups for controls, health and data age | One card instead of a dozen helpers and templates |
+| Built-in **dashboard card** (`custom:lynkco-01-nls-card`): top view of the car with every door, window, the hood, tailgate, sunroof, tank flap and charge port, battery and fuel, hold-to-confirm buttons and pop-ups for controls, health and data age | One card instead of a dozen helpers and templates |
 | The car's **name** is asked at setup and can be changed in the options | The car does not send its nickname; the card shows this name |
 | After a restart during the "dark hours" the first data fetch still happens | Entities no longer stay unavailable until the dark hours end |
 
-The HA domain stays `lynkco`, so switching from upstream keeps your existing config entry and entities.
+| Its own domain, `lynkco_01_nls`, with a one-step import of a car set up under `lynkco` | Installs next to any other Lynk & Co integration without a clash |
 
 ## Roadmap
 - Ideas welcome: open an issue.
 
 ## Table of Contents
-- [Introduction](#introduction)
+- [The dashboard card](#the-dashboard-card)
 - [Why this fork exists](#why-this-fork-exists)
 - [What's different from upstream](#whats-different-from-upstream)
 - [Installation](#installation)
   - [Prerequisites](#prerequisites)
   - [Installing from the Home Assistant Marketplace](#installing-from-the-home-assistant-marketplace)
+  - [Upgrading from 2.x (domain `lynkco`)](#upgrading-from-2x-domain-lynkco)
 - [Configuration](#configuration)
   - [Initial Setup](#initial-setup)
   - [Login Methods](#login-methods)
   - [Options Flow](#options-flow)
 - [Features and Usage](#features-and-usage)
+  - [Dashboard card options](#dashboard-card-options)
   - [Services](#services)
   - [Entities](#entities)
 - [Troubleshooting](#troubleshooting)
@@ -60,11 +89,24 @@ Before installing this component, make sure you have:
 - Your vehicle's VIN.
 
 ### Installing from the Home Assistant Marketplace
-1. Go to **Settings → Marketplace**.
-2. Select **Add from link** and enter `NULUSIOS/HASS-LC01-2023-NLS`.
-3. Install **Lynk & Co 01 (2023) · NLS** and restart Home Assistant when asked.
+1. Click the **Open in Marketplace** button at the top of this page, or go to **Settings → Marketplace** and search for **Lynk & Co 01 (2023) · NLS**. While it is not listed yet, choose **Add from link** and enter `NULUSIOS/HASS-LC01-2023-NLS`.
+2. Install it and restart Home Assistant when asked.
+3. Add the integration: **Settings → Devices & services → Add integration → Lynk & Co 01 (2023) · NLS**.
 
-Switching from the upstream integration: remove the upstream repository in the Marketplace only (not under Devices & services), install this one and restart. Your config entry and entities are kept.
+### Upgrading from 2.x (domain `lynkco`)
+Versions up to 2.0.1 used the domain `lynkco`, shared with other Lynk & Co integrations. 3.0.0 has its own domain, `lynkco_01_nls`. After updating:
+
+1. Restart Home Assistant. Your car keeps working on the old version until you import it.
+2. **Settings → Devices & services → Add integration → Lynk & Co 01 (2023) · NLS → Import my car from the old version**, and confirm.
+   - The Lynk & Co login is copied, so you don't log in again.
+   - Every entity keeps its entity ID, name, area, labels and history, so automations and dashboards keep working.
+   - The old `lynkco` entry is removed.
+3. Change these on your side:
+   - dashboards: `type: custom:lynkco-card` → `type: custom:lynkco-01-nls-card`
+   - automations and scripts: `lynkco.<action>` → `lynkco_01_nls.<action>` (for example `lynkco_01_nls.force_update_data`)
+4. Optional: delete the old `custom_components/lynkco` folder (for example with the File editor or Studio Code Server add-on) and restart.
+
+The import also works for a car set up with the integration this one was forked from, as long as it used the domain `lynkco`.
 
 ## Configuration
 Configure this integration through the Home Assistant UI.
@@ -154,11 +196,11 @@ Binary sensors indicate specific vehicle states that have a true or false condit
 
 For a comprehensive list of all entities, including detailed descriptions and additional sensors, please refer to [Detailed Entities Information](entities.md).
 
-## Dashboard card
-The integration ships its own card; it loads automatically, nothing to add under Resources. Add it to a dashboard with:
+### Dashboard card options
+Add the card to a dashboard with:
 
 ```yaml
-type: custom:lynkco-card
+type: custom:lynkco-01-nls-card
 ```
 
 Options (all optional):

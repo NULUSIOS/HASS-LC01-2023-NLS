@@ -1,6 +1,6 @@
 import logging
 
-from custom_components.lynkco.sensors import seatbelt, tyre
+from .sensors import seatbelt, tyre
 from .climate_countdown import PreClimateEndsSensor
 from .const import CONFIG_VIN_KEY, COORDINATOR, DOMAIN
 from .sensors import (

@@ -65,6 +65,7 @@ from .remote_control_manager import (
     stop_honk,
     unlock_doors,
 )
+from .migration import async_finish_legacy_import
 from .token_manager import refresh_tokens
 
 _LOGGER = logging.getLogger(__name__)
@@ -87,6 +88,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
         # The entry is already set up; possibly due to re-authentication or reload
         _LOGGER.debug(f"Entry {entry.entry_id} is already set up.")
         return True
+
+    # A car imported from the old `lynkco` domain: move its device and entities
+    # (same entity IDs) before this entry creates any entity.
+    await async_finish_legacy_import(hass, entry)
 
     expected_state_monitor = ExpectedStateMonitor()
     hass.data[DOMAIN][entry.entry_id] = {

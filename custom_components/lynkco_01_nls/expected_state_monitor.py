@@ -2,7 +2,7 @@ import asyncio
 import logging
 from datetime import datetime, timedelta
 
-from custom_components.lynkco.remote_control_manager import force_update_data
+from .remote_control_manager import force_update_data
 
 from .const import (
     COORDINATOR,

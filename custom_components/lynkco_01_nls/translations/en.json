@@ -1,13 +1,29 @@
 {
-  "title": "Lynk & Co",
   "config": {
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "reauth_failed": "Re-authentication failed. Please try again.",
+      "unexpected_error": "An unexpected error occurred.",
+      "reauth_successful": "Logged in again. The car's data will refresh shortly.",
+      "reconfigure_successful": "Logged in again. The car's data will refresh shortly.",
+      "no_vins_found": "No car was found on this Lynk & Co account.",
+      "no_legacy_entry": "There is no car from the old version left to import."
+    },
+    "error": {
+      "invalid_redirect_uri": "No authorization code could be found in what you pasted. Paste the full msauth:// link or just the code value and try again.",
+      "invalid_email": "The provided email is invalid. Please check and try again.",
+      "invalid_2fa_code": "The provided 2FA code is invalid. Please check and try again.",
+      "login_failed": "Login failed. Please check your credentials and try again."
+    },
     "step": {
       "user": {
         "menu_options": {
+          "import_legacy": "Import my car from the old version",
           "redirect_login": "Browser Login (recommended)",
           "direct_login": "Direct Login (legacy)"
         },
         "menu_option_descriptions": {
+          "import_legacy": "Your car is already set up with an older version of this integration (domain `lynkco`). Bring it over with its settings, login, entities and history. No new login needed.",
           "redirect_login": "Log in through your browser and paste back the authorization code. Use this method.",
           "direct_login": "Enter email and password directly. Usually fails now that Lynk & Co requires a CAPTCHA – only try this if Browser Login does not work for you."
         }
@@ -44,39 +60,30 @@
         "data": {
           "car_name": "Car name"
         }
+      },
+      "import_legacy": {
+        "title": "Import {name}",
+        "description": "This moves **{name}** from the old `{domain}` integration to this one.\n\n- Your Lynk & Co login is copied, so you don't log in again.\n- Every entity keeps its entity ID, name, area, labels and history, so automations and dashboards keep working.\n- The old `{domain}` entry is removed.\n\nAfterwards, change `custom:lynkco-card` to `custom:lynkco-01-nls-card` on your dashboards and `lynkco.` actions to `lynkco_01_nls.`."
       }
-    },
-    "error": {
-      "invalid_redirect_uri": "No authorization code could be found in what you pasted. Paste the full msauth:// link or just the code value and try again.",
-      "invalid_email": "The provided email is invalid. Please check and try again.",
-      "invalid_2fa_code": "The provided 2FA code is invalid. Please check and try again.",
-      "login_failed": "Login failed. Please check your credentials and try again."
-    },
-    "abort": {
-      "unexpected_error": "An unexpected error occurred.",
-      "already_configured": "This device is already configured.",
-      "reauth_failed": "Re-authentication failed. Please try again.",
-      "reauth_successful": "Logged in again. The car's data will refresh shortly.",
-      "reconfigure_successful": "Logged in again. The car's data will refresh shortly.",
-      "no_vins_found": "No car was found on this Lynk & Co account."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Lynk & Co Integration Settings",
-        "description": "Configure your Lynk & Co integration settings.",
         "data": {
           "car_name": "Car name (shown on the dashboard card)",
-          "scan_interval": "Scan Interval (minutes)",
-          "dark_hours_start": "Start of dark hours interval (not automatic updates during interval)",
           "dark_hours_end": "End of dark hours interval (not automatic updates during interval)",
+          "dark_hours_start": "Start of dark hours interval (not automatic updates during interval)",
+          "scan_interval": "Scan Interval (minutes)",
           "stale_hours": "Hours without a report before car data counts as stale",
           "service_due_km": "'Service due soon' below this many km",
           "service_due_days": "'Service due soon' below this many days",
           "charge_below_percent": "'Needs charging' below this battery %"
-        }
+        },
+        "description": "Configure your Lynk & Co integration settings.",
+        "title": "Lynk & Co Integration Settings"
       }
     }
-  }
+  },
+  "title": "Lynk & Co"
 }

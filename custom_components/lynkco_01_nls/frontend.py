@@ -19,8 +19,8 @@ from .const import CONFIG_SCAN_INTERVAL_KEY, CONFIG_VIN_KEY, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-CARD_URL = "/lynkco_static/lynkco-card.js"
-_DATA_FRONTEND = "lynkco_frontend_registered"
+CARD_URL = "/lynkco_01_nls_static/lynkco-01-nls-card.js"
+_DATA_FRONTEND = "lynkco_01_nls_frontend_registered"
 
 
 def entity_key(unique_id: str, vin: str | None) -> str:
@@ -46,14 +46,14 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
     version = manifest.get("version", "0")
 
     await hass.http.async_register_static_paths(
-        [StaticPathConfig("/lynkco_static", str(www), False)]
+        [StaticPathConfig("/lynkco_01_nls_static", str(www), False)]
     )
     add_extra_js_url(hass, f"{CARD_URL}?v={version}")
     websocket_api.async_register_command(hass, ws_entities)
     hass.data.setdefault(DOMAIN, {})["_version"] = version
 
 
-@websocket_api.websocket_command({vol.Required("type"): "lynkco/entities"})
+@websocket_api.websocket_command({vol.Required("type"): "lynkco_01_nls/entities"})
 @callback
 def ws_entities(hass: HomeAssistant, connection, msg) -> None:
     """Return, per car, a map of card keys to entity IDs."""

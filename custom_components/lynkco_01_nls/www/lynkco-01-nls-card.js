@@ -1,7 +1,7 @@
 /*
  * Lynk & Co car card — ships with the "Lynk & Co 01 (2023) · NLS" integration.
  *
- * type: custom:lynkco-card
+ * type: custom:lynkco-01-nls-card
  * name: My car            (optional; the car does not send its nickname)
  * image: /local/car.png   (optional; a 600x375 top view, front to the left)
  * tank_size: 42           (litres; fuel % = litres / tank_size)
@@ -10,7 +10,7 @@
  * entities: { key: entity_id }  (optional overrides)
  */
 
-const CARD_VERSION = "2.0.1";
+const CARD_VERSION = "3.0.0";
 const HOLD_MS = 1200;
 
 const TXT = {
@@ -155,7 +155,7 @@ class LynkCoCard extends HTMLElement {
     if (this._loading || !this._hass) return;
     this._loading = true;
     try {
-      const res = await this._hass.callWS({ type: "lynkco/entities" });
+      const res = await this._hass.callWS({ type: "lynkco_01_nls/entities" });
       const cars = res.cars || [];
       const car = cars.find((c) => c.entry_id === this._config.entry) || cars[0];
       this._version = res.version;
@@ -275,7 +275,7 @@ class LynkCoCard extends HTMLElement {
       case "engine":
         return this._call("switch", this._engineRunning() ? "turn_off" : "turn_on", "remote_engine_switch");
       case "relogin":
-        history.pushState(null, "", "/config/integrations/integration/lynkco");
+        history.pushState(null, "", "/config/integrations/integration/lynkco_01_nls");
         window.dispatchEvent(new CustomEvent("location-changed"));
         return;
     }
@@ -808,14 +808,14 @@ const STYLE = `
   select { background:var(--secondary-background-color); color:var(--primary-text-color); border:none; border-radius:8px; padding:5px 8px; }
 `;
 
-if (!customElements.get("lynkco-card")) {
-  customElements.define("lynkco-card", LynkCoCard);
+if (!customElements.get("lynkco-01-nls-card")) {
+  customElements.define("lynkco-01-nls-card", LynkCoCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "lynkco-card",
+    type: "lynkco-01-nls-card",
     name: "Lynk & Co car",
     description: "Top view of your Lynk & Co with doors, windows, battery, fuel and controls.",
     preview: false,
   });
-  console.info(`%c LYNKCO-CARD %c ${CARD_VERSION} `, "background:#4fd1a5;color:#000", "");
+  console.info(`%c LYNKCO-01-NLS-CARD %c ${CARD_VERSION} `, "background:#4fd1a5;color:#000", "");
 }

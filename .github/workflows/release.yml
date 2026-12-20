@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     paths:
-      - custom_components/lynkco/manifest.json
+      - custom_components/lynkco_01_nls/manifest.json
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
       - name: Read version
         id: version
         run: |
-          version=$(jq -r .version custom_components/lynkco/manifest.json)
+          version=$(jq -r .version custom_components/lynkco_01_nls/manifest.json)
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
       - name: Skip if the release already exists

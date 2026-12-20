@@ -39,6 +39,12 @@ from .login_flow import (
     login,
     two_factor_authentication,
 )
+from .migration import (
+    CONF_MIGRATE_FROM,
+    LEGACY_DOMAIN,
+    async_copy_legacy_tokens,
+    legacy_entries,
+)
 from .token_manager import (
     STORAGE_CCC_TOKEN_KEY,
     decode_jwt_token,
@@ -155,9 +161,29 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         """Handle a flow initialized by the user."""
 
-        return self.async_show_menu(
-            step_id="user",
-            menu_options=[CONFIG_LOGIN_METHOD_REDIRECT, CONFIG_LOGIN_METHOD_DIRECT],
+        options = [CONFIG_LOGIN_METHOD_REDIRECT, CONFIG_LOGIN_METHOD_DIRECT]
+        if self._reauth_entry is None and legacy_entries(self.hass):
+            # A car set up under the old `lynkco` domain: offer to bring it over.
+            options.insert(0, "import_legacy")
+        return self.async_show_menu(step_id="user", menu_options=options)
+
+    async def async_step_import_legacy(self, user_input=None):
+        """Bring over a car from the old `lynkco` domain (settings, login, entities)."""
+        entries = legacy_entries(self.hass)
+        if not entries:
+            return self.async_abort(reason="no_legacy_entry")
+        old = entries[0]
+        if user_input is None:
+            return self.async_show_form(
+                step_id="import_legacy",
+                description_placeholders={"name": old.title, "domain": LEGACY_DOMAIN},
+            )
+        if not await async_copy_legacy_tokens(self.hass):
+            _LOGGER.warning("No saved login found under '%s'; a new login will be asked", LEGACY_DOMAIN)
+        return self.async_create_entry(
+            title=old.title,
+            data={**old.data, CONF_MIGRATE_FROM: old.entry_id},
+            options=dict(old.options),
         )
 
     async def async_step_redirect_login(self, user_input=None):

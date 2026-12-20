@@ -1,5 +1,19 @@
 # Changelog
 
+## v3.0.0
+First public release for the Home Assistant Marketplace.
+
+Breaking:
+- **New domain `lynkco_01_nls`** (was `lynkco`), so this integration can be installed next to any other Lynk & Co integration. A car set up under `lynkco` moves over from **Add integration → Lynk & Co 01 (2023) · NLS → Import my car from the old version**: the login is copied (no new login), every entity keeps its entity ID, name, area, labels and history, and the old entry is removed.
+- The card is now `type: custom:lynkco-01-nls-card` (was `custom:lynkco-card`).
+- Actions are now `lynkco_01_nls.<action>` (for example `lynkco_01_nls.force_update_data`).
+
+New:
+- Brand icon for the integration.
+- README with pictures of the dashboard card and an upgrade guide.
+
+Tested on a real 01 (2023): unlock from the card, door open shown within seconds, door closed and lock from the card.
+
 ## v2.0.1
 - Card: the pop-ups show the car's name from the integration (they showed "Lynk & Co" when the card had no `name:`).
 - Card: dates in the pop-ups follow the card's `language` option.
