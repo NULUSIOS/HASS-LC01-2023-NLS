@@ -23,6 +23,9 @@ A maintained fork of [Donkie/Hass-Lynk-Co](https://github.com/Donkie/Hass-Lynk-C
 | **Log in again** without removing the integration: Settings → Devices & services → the integration → ⋮ → **Reconfigure** | A login problem no longer means delete + re-add (and re-checking every entity) |
 | Expired logins are detected (refused refresh token, or repeated HTTP 401) and HA shows its **re-authentication** notice | Upstream silently kept serving the last data when the login died |
 | New **Login required** problem sensor | Show the re-login need on a dashboard or send a notification from an automation |
+| Built-in **dashboard card** (`custom:lynkco-card`): top view of the car with every door, window, the hood, tailgate, sunroof, tank flap and charge port, battery and fuel, hold-to-confirm buttons and pop-ups for controls, health and data age | One card instead of a dozen helpers and templates |
+| The car's **name** is asked at setup and can be changed in the options | The car does not send its nickname; the card shows this name |
+| After a restart during the "dark hours" the first data fetch still happens | Entities no longer stay unavailable until the dark hours end |
 
 The HA domain stays `lynkco`, so switching from upstream keeps your existing config entry and entities.
 
@@ -150,6 +153,31 @@ Binary sensors indicate specific vehicle states that have a true or false condit
 - **Needs charging** *(problem)*: battery below the configured %, charger idle, car parked.
 
 For a comprehensive list of all entities, including detailed descriptions and additional sensors, please refer to [Detailed Entities Information](entities.md).
+
+## Dashboard card
+The integration ships its own card; it loads automatically, nothing to add under Resources. Add it to a dashboard with:
+
+```yaml
+type: custom:lynkco-card
+```
+
+Options (all optional):
+
+| Option | Default | What it does |
+|---|---|---|
+| `name` | the integration's car name | Name shown on the card |
+| `image` | built-in drawing | Your own top view of the car (600×375, front to the left, transparent background), e.g. `/local/my-car.png` |
+| `tank_size` | `42` | Fuel tank in litres; fuel % = litres / tank size |
+| `driver_side` | `left` | `right` for right-hand drive |
+| `language` | your HA language | `el` or `en` |
+| `entry` | first car | Config entry ID, when you have more than one car |
+| `entities` | found automatically | Override single entities, e.g. `{ locks: lock.my_car }` |
+
+- Closed parts are drawn in teal, open ones in red, and a line under the car names what is open or wrong (login needed, old data, bulbs, service, charging).
+- Lock, unlock, lights and honk need a press-and-hold.
+- Tap the car for honk + lights, refresh, pre-climate (with countdown), remote engine, duration, level and the health list.
+- Tap the name for the connection state, when each part of the data was last updated, and the Refresh / Log in again buttons.
+- Distances are always the car's own figures; the card never estimates them.
 
 ## Troubleshooting
 
