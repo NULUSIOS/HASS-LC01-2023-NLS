@@ -390,7 +390,7 @@ class LynkCoCard extends HTMLElement {
     out.push(
       this._state("hood") === "open"
         ? `<path class="badfill" d="M40 105 Q30 187 40 270 L150 282 Q140 187 150 93 Z"/>`
-        : `<path class="${cls("hood")}" d="M222 100 Q96 187 222 274"/>`
+        : `<path class="${cls("hood")}" d="M186 90 C182 93 170 103 164 110 C158 117 156 122 153 130 C150 138 148 151 146 160 C144 169 143 176 143 185 C143 194 144 203 145 212 C146 221 149 230 152 238 C155 246 158 253 162 260 C166 267 175 278 178 281"/>`
     );
     out.push(
       this._state("trunk") === "open"
@@ -656,6 +656,19 @@ class LynkCoCard extends HTMLElement {
     root.innerHTML = `<style>${STYLE}
       .sheet { ${sheet} --lc-radius:${radius}; }</style>${html}`;
     this._bind(root);
+    // On wider screens, open the window over the card itself, same width.
+    const el = root.querySelector(".sheet");
+    if (el && window.innerWidth > 600) {
+      const r = this.getBoundingClientRect();
+      const w = Math.min(420, Math.max(320, r.width));
+      el.style.position = "absolute";
+      el.style.width = w + "px";
+      el.style.maxWidth = "none";
+      const h = el.offsetHeight;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+      el.style.left = clamp(r.left + r.width / 2 - w / 2, 12, window.innerWidth - w - 12) + "px";
+      el.style.top = clamp(r.top + r.height / 2 - h / 2, 12, Math.max(12, window.innerHeight - h - 12)) + "px";
+    }
   }
 
   _carPopup() {
