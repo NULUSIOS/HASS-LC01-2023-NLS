@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.15.0
+New:
+- **Dashboard card** (`type: custom:lynkco-card`), loaded automatically by the integration. Top view of the car with every door, window, the hood, tailgate, front sunroof pane, tank flap and charge port in teal (closed) or red (open); battery and fuel with the car's own ranges; hold-to-confirm lock / unlock / lights / honk; pop-ups for controls, health and data age. See "Dashboard card" in the README.
+- The car's **name** is asked during setup and can be changed later in the options (the card shows it).
+
+Fixed:
+- After a restart during the "dark hours" the integration now still fetches once, so its entities are no longer unavailable until the dark hours end.
+- No more "blocking call" warning at startup.
+
+Still under testing (unchanged from v1.14.0):
+- Home Assistant ending a pre-climate run at its countdown, and whether the car uses the pre-climate level.
+
 ## v1.14.0
 Tested:
 - **Pre-climate ends** countdown sensor for runs started from Home Assistant.

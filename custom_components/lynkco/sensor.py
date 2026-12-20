@@ -1,3 +1,5 @@
+import logging
+
 from custom_components.lynkco.sensors import seatbelt, tyre
 from .climate_countdown import PreClimateEndsSensor
 from .const import CONFIG_VIN_KEY, COORDINATOR, DOMAIN
@@ -18,8 +20,17 @@ from .sensors import (
     windows,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    from .frontend import async_setup_frontend
+
+    try:  # the dashboard card is optional; never block the sensors
+        await async_setup_frontend(hass)
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Could not register the Lynk & Co card")
+
     coordinator = hass.data[DOMAIN][entry.entry_id][COORDINATOR]
     vin = entry.data.get(CONFIG_VIN_KEY)
     all_sensors = (
