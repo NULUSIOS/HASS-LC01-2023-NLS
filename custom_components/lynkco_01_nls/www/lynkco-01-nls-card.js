@@ -394,7 +394,7 @@ class LynkCoCard extends HTMLElement {
     out.push(
       this._state("hood") === "open"
         ? `<path class="badfill" d="M40 105 Q30 187 40 270 L150 282 Q140 187 150 93 Z"/>`
-        : `<path class="${cls("hood")}" d="M186 90 C182 93 170 103 164 110 C158 117 156 122 153 130 C150 138 148 151 146 160 C144 169 143 176 143 185 C143 194 144 203 145 212 C146 221 149 230 152 238 C155 246 158 253 162 260 C166 267 175 278 178 281"/>`
+        : `<path class="${cls("hood")}" d="M184 90 C160 112 143 150 143 187 C143 224 160 262 184 284"/>`
     );
     out.push(
       this._state("trunk") === "open"
@@ -420,14 +420,14 @@ class LynkCoCard extends HTMLElement {
       <g class="draw">
         <rect x="96" y="58" width="58" height="22" rx="8" class="tyre"/><rect x="96" y="295" width="58" height="22" rx="8" class="tyre"/>
         <rect x="448" y="58" width="60" height="22" rx="8" class="tyre"/><rect x="448" y="295" width="60" height="22" rx="8" class="tyre"/>
-        <path class="body" d="M70 72 Q100 66 160 70 L470 72 Q545 74 572 100 Q584 150 584 187 Q584 225 572 274 Q545 300 470 302 L160 304 Q100 308 70 302 Q26 290 20 250 Q16 187 20 124 Q26 84 70 72 Z"/>
-        <path class="glass" d="M168 92 Q220 80 250 86 L250 288 Q220 294 168 282 Q156 187 168 92 Z"/>
-        <path class="roof" d="M250 86 L520 92 Q536 187 520 282 L250 288 Z"/>
+        <path class="body" d="M18 187 C18 110 40 70 90 70 C250 70 440 68 520 74 C560 77 586 120 586 187 C586 254 560 297 520 300 C440 306 250 304 90 304 C40 304 18 264 18 187 Z"/>
+        <path class="glass" d="M250 86 C215 80 186 83 166 92 C156 125 154 150 154 187 C154 224 156 249 166 282 C186 291 215 294 250 288 Z"/>
+        <path class="roof" d="M250 86 C340 87 440 89 518 92 C534 130 536 160 536 187 C536 214 534 244 518 282 C440 285 340 287 250 288 Z"/>
         <rect class="pane" x="357" y="133" width="82" height="106" rx="8"/>
         <rect class="pane" x="273" y="133" width="80" height="106" rx="8"/>
-        <path class="glass" d="M520 92 Q560 100 566 140 L566 234 Q560 274 520 282 Q536 187 520 92 Z"/>
-        <path class="mirror" d="M226 72 L242 50 L252 54 L240 76 Z"/><path class="mirror" d="M226 302 L242 324 L252 320 L240 298 Z"/>
-        <path class="lamp" d="M28 112 Q40 92 70 84"/><path class="lamp" d="M28 262 Q40 282 70 290"/>
+        <path class="glass" d="M518 92 C552 99 566 136 566 187 C566 238 552 275 518 282 C534 244 536 214 536 187 C536 160 534 130 518 92 Z"/>
+        <rect class="mirror" x="232" y="56" width="12" height="19" rx="6" transform="rotate(38 238 70)"/><rect class="mirror" x="232" y="299" width="12" height="19" rx="6" transform="rotate(-38 238 304)"/>
+        <path class="lamp" d="M34 118 C40 100 54 88 78 83"/><path class="lamp" d="M34 256 C40 274 54 286 78 291"/>
       </g>`;
   }
 
@@ -749,7 +749,8 @@ const STYLE = `
   .sub ha-icon { --mdc-icon-size:15px; } .sub ha-icon.home { color:var(--lc-green); }
   .sub.stale { color:var(--lc-orange); }
   .car { margin:2px -6px 0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-  .car svg { width:100%; display:block; }
+  .car svg { width:100%; display:block; shape-rendering:geometricPrecision; }
+  .car svg path, .car svg rect, .car svg circle, .car svg polygon { stroke-linejoin:round; stroke-linecap:round; }
   .ok { fill:none; stroke:var(--lc-teal); stroke-width:3; opacity:.85; }
   .ok.thin, .unk.thin { stroke-width:2; }
   .okf { fill:var(--lc-teal); opacity:.9; }
@@ -763,7 +764,7 @@ const STYLE = `
   @keyframes pulse { 50% { opacity:.35; } }
   .draw .body { fill:#2f4f9e; stroke:#1d2f60; stroke-width:2; }
   .draw .glass { fill:#151a22; } .draw .roof { fill:#1a1a1a; } .draw .pane { fill:#0d0f14; stroke:#333; }
-  .draw .tyre { fill:#0b0b0b; } .draw .mirror { fill:#111; } .draw .lamp { fill:none; stroke:#e8eef8; stroke-width:3; stroke-linecap:round; }
+  .draw .tyre { fill:#0b0b0b; } .draw .mirror { fill:#2f4f9e; stroke:#1d2f60; stroke-width:2; } .draw .lamp { fill:none; stroke:#e8eef8; stroke-width:3; stroke-linecap:round; }
   .problems { text-align:center; font-size:13px; min-height:6px; margin:0 0 8px; line-height:1.5; }
   .problems .red { color:var(--lc-red); } .problems .orange { color:var(--lc-orange); } .problems .dot { color:var(--secondary-text-color); margin:0 5px; }
   .gauges { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }

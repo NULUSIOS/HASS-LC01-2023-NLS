@@ -9,6 +9,7 @@ Breaking:
 - Actions are now `lynkco_01_nls.<action>` (for example `lynkco_01_nls.force_update_data`).
 
 New:
+- Smoother car drawing on the card: one continuous body outline, smooth hood line (also used over your own `image:`), rounded mirrors and rear window, high-quality antialiasing.
 - Brand icon for the integration.
 - README with pictures of the dashboard card and an upgrade guide.
 
