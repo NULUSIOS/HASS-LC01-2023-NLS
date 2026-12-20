@@ -10,7 +10,7 @@
  * entities: { key: entity_id }  (optional overrides)
  */
 
-const CARD_VERSION = "2.0.0";
+const CARD_VERSION = "2.0.1";
 const HOLD_MS = 1200;
 
 const TXT = {
@@ -213,6 +213,10 @@ class LynkCoCard extends HTMLElement {
     return /CLOSED/i.test(v) ? "closed" : "open";
   }
 
+  _carName() {
+    return this._config.name || (this._car && this._car.title) || "Lynk & Co";
+  }
+
   _climateRunning() {
     return this._v("preclimate_switch") === "on";
   }
@@ -237,7 +241,7 @@ class LynkCoCard extends HTMLElement {
     if (BAD.includes(iso)) return "—";
     const d = new Date(iso);
     if (isNaN(d)) return "—";
-    const lang = this._hass?.locale?.language || "en";
+    const lang = this._config?.language || this._hass?.locale?.language || "en";
     const today = new Date().toDateString() === d.toDateString();
     return today
       ? d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: false })
@@ -516,7 +520,7 @@ class LynkCoCard extends HTMLElement {
       return;
     }
 
-    const name = this._config.name || (this._car && this._car.title) || "Lynk & Co";
+    const name = this._carName();
     const tracker = this._v("vehicle_tracker");
     const home = tracker === "home";
     const where = tracker === undefined ? "" : home ? t.home : tracker === "not_home" ? t.away : tracker;
@@ -690,7 +694,7 @@ class LynkCoCard extends HTMLElement {
     const health = this._health();
     return `
       <div class="backdrop"><div class="sheet">
-        <div class="sh"><span>${esc(this._config.name || "Lynk & Co")}</span><ha-icon icon="mdi:close" data-tap="close" role="button"></ha-icon></div>
+        <div class="sh"><span>${esc(this._carName())}</span><ha-icon icon="mdi:close" data-tap="close" role="button"></ha-icon></div>
         <div class="pgrid">
           ${this._id("button_honk_flash") ? hb("honk_flash", "mdi:car-search", t.honkFlash, false, "") : ""}
           ${this._id("button_refresh_data") ? `<div class="pb" data-tap="refresh" role="button"><ha-icon icon="mdi:refresh"></ha-icon><div><div>${t.refresh}</div><small>${esc(this._ago(this._v("last_updated_by_car")))}</small></div></div>` : ""}
@@ -721,7 +725,7 @@ class LynkCoCard extends HTMLElement {
     const scan = this._car && this._car.scan_minutes;
     return `
       <div class="backdrop"><div class="sheet">
-        <div class="sh"><span>${esc(this._config.name || "Lynk & Co")}</span><ha-icon icon="mdi:close" data-tap="close" role="button"></ha-icon></div>
+        <div class="sh"><span>${esc(this._carName())}</span><ha-icon icon="mdi:close" data-tap="close" role="button"></ha-icon></div>
         <div class="row"><span>${t.connection}</span><span class="${conn[1]}">${conn[0]}</span></div>
         ${rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span class="${this._old(v) ? "warn" : ""}">${esc(this._time(v))}</span></div>`).join("")}
         ${scan ? `<div class="row"><span>${t.autoRefresh}</span><span>${scan >= 60 ? scan / 60 + " " + t.hours : scan + "′"}</span></div>` : ""}

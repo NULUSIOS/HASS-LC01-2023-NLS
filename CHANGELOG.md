@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.0.1
+- Card: the pop-ups show the car's name from the integration (they showed "Lynk & Co" when the card had no `name:`).
+- Card: dates in the pop-ups follow the card's `language` option.
+
 ## v2.0.0
 New:
 - **Dashboard card** (`type: custom:lynkco-card`), loaded automatically by the integration. Top view of the car with every door, window, the hood, tailgate, front sunroof pane, tank flap and charge port in teal (closed) or red (open); battery and fuel with the car's own ranges; hold-to-confirm lock / unlock / lights / honk; pop-ups for controls, health and data age. See "Dashboard card" in the README.
