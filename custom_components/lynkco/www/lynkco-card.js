@@ -667,7 +667,7 @@ class LynkCoCard extends HTMLElement {
       const h = el.offsetHeight;
       const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
       el.style.left = clamp(r.left + r.width / 2 - w / 2, 12, window.innerWidth - w - 12) + "px";
-      el.style.top = clamp(r.top + r.height / 2 - h / 2, 12, Math.max(12, window.innerHeight - h - 12)) + "px";
+      el.style.top = clamp(r.top, 12, Math.max(12, window.innerHeight - h - 12)) + "px"; // starts where the card starts
     }
   }
 
