@@ -464,7 +464,7 @@ class LynkCoCard extends HTMLElement {
     );
     out.push(
       this._state("trunk") === "open"
-        ? `<path class="badfill" d="M570 98 Q598 187 570 280 L556 298 Q618 187 556 76 Z"/>`
+        ? `<path class="badfill" d="M495 100 L570 100 Q597 187 570 274 L495 274 Z"/>`
         : `<path class="${cls("trunk")}" d="M570 98 Q598 187 570 280"/>`
     );
     // Tank flap: rear, passenger side. Charge port: front, driver side (cable state only).
@@ -475,7 +475,7 @@ class LynkCoCard extends HTMLElement {
     const plugged = cable && !/disconnect|not/i.test(cable) && !BAD.includes(cable);
     const portY = L ? 290 : 74;
     out.push(
-      `<rect class="${charging ? "port charging" : plugged ? "port on" : "port"}" x="158" y="${portY}" width="16" height="10" rx="3"/>`
+      `<rect class="${this._config.preview === "open" ? "badfill" : charging ? "port charging" : plugged ? "port on" : "port"}" x="158" y="${portY}" width="16" height="10" rx="3"/>`
     );
     return out.join("");
   }
