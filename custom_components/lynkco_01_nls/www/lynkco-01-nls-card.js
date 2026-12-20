@@ -80,14 +80,15 @@ const TXT = {
 
 /* Parts of the car, in the 600x375 picture (front left, right side of the car at the top). */
 const PARTS = {
-  door_passenger: { side: "R", x1: 240, x2: 338 },
-  door_passenger_rear: { side: "R", x1: 344, x2: 444 },
-  door_driver: { side: "L", x1: 240, x2: 338 },
-  door_driver_rear: { side: "L", x1: 344, x2: 444 },
-  win_passenger: { side: "R", x1: 252, x2: 334 },
-  win_passenger_rear: { side: "R", x1: 350, x2: 436 },
-  win_driver: { side: "L", x1: 252, x2: 334 },
-  win_driver_rear: { side: "L", x1: 350, x2: 436 },
+  // Measured on a real 2023 01 photo fitted bumper-to-bumper (x 18 → 586).
+  door_passenger: { side: "R", x1: 182, x2: 318 },
+  door_passenger_rear: { side: "R", x1: 322, x2: 456 },
+  door_driver: { side: "L", x1: 182, x2: 318 },
+  door_driver_rear: { side: "L", x1: 322, x2: 456 },
+  win_passenger: { side: "R", x1: 213, x2: 316 },
+  win_passenger_rear: { side: "R", x1: 328, x2: 430 },
+  win_driver: { side: "L", x1: 213, x2: 316 },
+  win_driver_rear: { side: "L", x1: 328, x2: 430 },
 };
 
 const ENTITY_KEYS = {
@@ -447,29 +448,29 @@ class LynkCoCard extends HTMLElement {
     const sr = this._state("sunroof");
     out.push(
       sr === "open"
-        ? `<rect class="badfill" x="273" y="133" width="80" height="106" rx="8"/>`
-        : `<rect class="${cls("sunroof")}" x="273" y="133" width="80" height="106" rx="8"/>`
+        ? `<rect class="badfill" x="266" y="133" width="90" height="106" rx="8"/>`
+        : `<rect class="${cls("sunroof")}" x="266" y="133" width="90" height="106" rx="8"/>`
     );
     // Hood and tailgate.
     out.push(
       this._state("hood") === "open"
-        ? `<path class="badfill" d="M40 105 Q30 187 40 270 L150 282 Q140 187 150 93 Z"/>`
-        : `<path class="${cls("hood")}" d="M184 90 C160 112 143 150 143 187 C143 224 160 262 184 284"/>`
+        ? `<path class="badfill" d="M44 100 Q22 187 44 274 L166 295 C147 274 137 234 137 187 C137 140 147 100 166 79 Z"/>`
+        : `<path class="${cls("hood")}" d="M166 79 C147 100 137 140 137 187 C137 234 147 274 166 295"/>`
     );
     out.push(
       this._state("trunk") === "open"
-        ? `<path class="badfill" d="M528 100 Q560 187 528 275 L572 262 Q590 187 572 112 Z"/>`
-        : `<path class="${cls("trunk")}" d="M532 110 Q548 187 532 265"/>`
+        ? `<path class="badfill" d="M570 98 Q598 187 570 280 L556 298 Q618 187 556 76 Z"/>`
+        : `<path class="${cls("trunk")}" d="M570 98 Q598 187 570 280"/>`
     );
     // Tank flap: rear, passenger side. Charge port: front, driver side (cable state only).
-    const tankY = L ? 80 : 295;
-    out.push(`<circle class="${cls("tank")} thin" cx="490" cy="${tankY}" r="7"/>`);
+    const tankY = L ? 76 : 298;
+    out.push(`<circle class="${cls("tank")} thin" cx="486" cy="${tankY}" r="7"/>`);
     const cable = this._v("charger_connection_status");
     const charging = /charg/i.test(this._v("charge_state") || "") && !/idle|not/i.test(this._v("charge_state") || "");
     const plugged = cable && !/disconnect|not/i.test(cable) && !BAD.includes(cable);
-    const portY = L ? 292 : 73;
+    const portY = L ? 290 : 74;
     out.push(
-      `<rect class="${charging ? "port charging" : plugged ? "port on" : "port"}" x="196" y="${portY}" width="16" height="10" rx="3"/>`
+      `<rect class="${charging ? "port charging" : plugged ? "port on" : "port"}" x="158" y="${portY}" width="16" height="10" rx="3"/>`
     );
     return out.join("");
   }
@@ -479,13 +480,13 @@ class LynkCoCard extends HTMLElement {
     // No wheels: seen from straight above, the 01's 20" wheels sit under the body.
     return `
       <g class="draw">
-        <path class="body" d="M18 187 C18 110 40 70 90 70 C250 70 440 68 520 74 C560 77 586 120 586 187 C586 254 560 297 520 300 C440 306 250 304 90 304 C40 304 18 264 18 187 Z"/>
-        <path class="glass" d="M250 86 C228 84 204 86 184 90 C160 112 143 150 143 187 C143 224 160 262 184 284 C204 288 228 290 250 288 Z"/>
+        <path class="body" d="M18 187 C18 110 40 70 90 70 C250 70 440 68 530 74 C574 77 588 104 588 187 C588 270 574 297 530 300 C440 306 250 304 90 304 C40 304 18 264 18 187 Z"/>
+        <path class="glass" d="M250 86 C220 82 190 80 166 79 C147 100 137 140 137 187 C137 234 147 274 166 295 C190 294 220 292 250 288 Z"/>
         <path class="roof" d="M250 86 C340 87 440 89 518 92 C534 130 536 160 536 187 C536 214 534 244 518 282 C440 285 340 287 250 288 Z"/>
-        <rect class="pane" x="357" y="133" width="82" height="106" rx="8"/>
-        <rect class="pane" x="273" y="133" width="80" height="106" rx="8"/>
+        <rect class="pane" x="360" y="133" width="82" height="106" rx="8"/>
+        <rect class="pane" x="266" y="133" width="90" height="106" rx="8"/>
         <path class="glass" d="M518 92 C552 99 566 136 566 187 C566 238 552 275 518 282 C534 244 536 214 536 187 C536 160 534 130 518 92 Z"/>
-        <rect class="mirror" x="232" y="56" width="12" height="19" rx="6" transform="rotate(38 238 70)"/><rect class="mirror" x="232" y="299" width="12" height="19" rx="6" transform="rotate(-38 238 304)"/>
+        <rect class="mirror" x="199" y="56" width="12" height="19" rx="6" transform="rotate(38 205 70)"/><rect class="mirror" x="199" y="299" width="12" height="19" rx="6" transform="rotate(-38 205 304)"/>
         <path class="lamp" d="M34 118 C40 100 54 88 78 83"/><path class="lamp" d="M34 256 C40 274 54 286 78 291"/>
       </g>`;
   }
