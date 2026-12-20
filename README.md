@@ -15,7 +15,7 @@ Home Assistant integration **and dashboard card** for the **pre-facelift Lynk & 
 ## The dashboard card
 The integration ships its own card, built for the 01. It loads automatically; nothing to add under Resources.
 
-- **Top view of your car**: every door, window, the hood, tailgate, front sunroof pane, tank flap and charge port. Closed parts are teal, open ones red, and a line under the car names what is open or wrong.
+- **Top view of your car**, as a drawing or [your own photo](#your-own-car-photo): every door, window, the hood, tailgate, front sunroof pane, tank flap and charge port. Closed parts are teal, open ones red, and a line under the car names what is open or wrong.
 - **Battery and fuel** with the car's own ranges, charging state and time to full.
 - **Hold-to-confirm** lock, unlock, lights and honk, so a stray tap never unlocks the car.
 - **Tap the car** for honk + lights, refresh, pre-climate with its countdown, remote engine start, duration and level, and a health list: tyres, oil, washer fluid, service, bulbs, airbags, 12V battery, coolant, odometer and consumption.
@@ -72,6 +72,7 @@ Tested on a real 01 (2023): unlocking from the card, opening a door and seeing i
   - [Login Methods](#login-methods)
   - [Options Flow](#options-flow)
 - [Features and Usage](#features-and-usage)
+  - [Your own car photo](#your-own-car-photo)
   - [Dashboard card options](#dashboard-card-options)
   - [Services](#services)
   - [Entities](#entities)
@@ -203,6 +204,18 @@ Binary sensors indicate specific vehicle states that have a true or false condit
 
 For a comprehensive list of all entities, including detailed descriptions and additional sensors, please refer to [Detailed Entities Information](entities.md).
 
+### Your own car photo
+The card can show a real top-view photo of your car instead of the built-in drawing. Upload it in **Settings → Devices & services → Lynk & Co 01 (2023) · NLS → Configure → Car photo** (PNG, WebP or JPEG, up to 10 MB). Use **Remove the car photo** to go back to the drawing.
+
+How to prepare it:
+- A straight view from directly above, **front pointing left**, not mirrored.
+- **Left and right are exact:** crop so the tip of the front bumper touches the left edge and the tip of the rear bumper touches the right edge.
+- **Top and bottom are flexible:** cut at the body or at the mirror tips; folded or open mirrors both work. The card fits the photo by its length (the 2023 01 is 4541 mm long, 1857 mm wide without mirrors) and centres it, so doors, windows, hood and tailgate line up.
+- A **transparent background** (PNG or WebP) looks best; fully transparent margins are trimmed automatically. With a normal background, crop tight on all sides.
+- Without mirrors the crop is about **2.44 : 1** (for example 1600 × 655 px). Use at least 1200 px across for clean edges.
+
+The photo is stored in your config folder (`lynkco_01_nls/`) and only signed-in users can load it, so a picture showing your number plate is not public. The card option `image:` still works and wins over the uploaded photo; it expects a 600×375 frame laid out like the built-in drawing.
+
 ### Dashboard card options
 Add the card to a dashboard with:
 
@@ -215,7 +228,7 @@ Options (all optional):
 | Option | Default | What it does |
 |---|---|---|
 | `name` | the integration's car name | Name shown on the card |
-| `image` | built-in drawing | Your own top view of the car (600×375, front to the left, transparent background), e.g. `/local/my-car.png` |
+| `image` | your uploaded photo, else the built-in drawing | A 600×375 picture laid out like the built-in drawing, e.g. `/local/my-car.png`. For a real photo, use **Car photo** in the integration's options instead (see above) |
 | `tank_size` | `42` | Fuel tank in litres; fuel % = litres / tank size |
 | `driver_side` | `left` | `right` for right-hand drive |
 | `language` | your HA language | `el` or `en` |

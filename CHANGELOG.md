@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.1.0
+New:
+- **Your own car photo on the card:** upload a top-view photo in the integration's options (Configure → Car photo). The card trims transparent margins and fits it by the car's length, so open or folded mirrors both work. The photo stays private (signed links for signed-in users only). See "Your own car photo" in the README.
+
+Changed:
+- Built-in drawing: the windscreen follows the hood line, and no wheels (seen from straight above, the 01's 20" wheels sit under the body).
+
 ## v3.0.0
 First public release for the Home Assistant Marketplace.
 
