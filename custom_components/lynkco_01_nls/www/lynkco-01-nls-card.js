@@ -468,8 +468,15 @@ class LynkCoCard extends HTMLElement {
         : `<path class="${cls("trunk")}" d="M570 98 Q598 187 570 280"/>`
     );
     // Tank flap: rear, passenger side. Charge port: front, driver side (cable state only).
-    const tankY = L ? 76 : 298;
-    out.push(`<circle class="${cls("tank")} thin" cx="486" cy="${tankY}" r="7"/>`);
+    // Fuel door outline as it shows in a top view (long and thin, on the rear
+    // fender); mirrored to the other side when the driver sits on the right.
+    const tankD = "M469 71.8 C478 71 500 72.5 507 75.5 C509.5 77 507.5 78.6 503 78.6 C490 78.6 475 77.2 469 75.6 C466 74.6 466 72.4 469 71.8 Z";
+    const tankT = L ? "" : ` transform="translate(0 374) scale(1 -1)"`;
+    out.push(
+      this._state("tank") === "open"
+        ? `<path class="badfill"${tankT} d="${tankD}"/>`
+        : `<path class="${cls("tank")} thin"${tankT} d="${tankD}"/>`
+    );
     const cable = this._v("charger_connection_status");
     const charging = /charg/i.test(this._v("charge_state") || "") && !/idle|not/i.test(this._v("charge_state") || "");
     const plugged = cable && !/disconnect|not/i.test(cable) && !BAD.includes(cable);
