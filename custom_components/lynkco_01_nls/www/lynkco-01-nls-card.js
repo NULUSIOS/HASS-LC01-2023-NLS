@@ -4,6 +4,7 @@
  * type: custom:lynkco-01-nls-card
  * name: My car            (optional; the car does not send its nickname)
  * image: /local/car.png   (optional; a 600x375 top view, front to the left)
+ * photo: false           (optional; show the built-in drawing even if a photo was uploaded)
  * tank_size: 42           (litres; fuel % = litres / tank_size)
  * driver_side: left       (left = left-hand drive)
  * entry: <config entry id> (optional, when you have more than one car)
@@ -176,7 +177,7 @@ class LynkCoCard extends HTMLElement {
      axis, so open or folded mirrors only change how far it reaches up and down. */
   async _preparePhoto(car) {
     const version = car && car.image_version;
-    if (this._config.image || !version) {
+    if (this._config.image || this._config.photo === false || !version) {
       this._photo = null;
       return;
     }
@@ -454,8 +455,8 @@ class LynkCoCard extends HTMLElement {
     // Hood and tailgate.
     out.push(
       this._state("hood") === "open"
-        ? `<path class="badfill" d="M44 100 Q22 187 44 274 L166 295 C147 274 137 234 137 187 C137 140 147 100 166 79 Z"/>`
-        : `<path class="${cls("hood")}" d="M166 79 C147 100 137 140 137 187 C137 234 147 274 166 295"/>`
+        ? `<path class="badfill" d="M95 89 L169 89 C150 104 133.5 140 133.5 187 C133.5 234 150 270 169 285 L95 285 C52 281 30 250 27 187 C30 124 52 93 95 89 Z"/>`
+        : `<path class="${cls("hood")}" d="M169 89 C150 104 133.5 140 133.5 187 C133.5 234 150 270 169 285"/>`
     );
     out.push(
       this._state("trunk") === "open"
@@ -481,7 +482,7 @@ class LynkCoCard extends HTMLElement {
     return `
       <g class="draw">
         <path class="body" d="M18 187 C18 110 40 70 90 70 C250 70 440 68 530 74 C574 77 588 104 588 187 C588 270 574 297 530 300 C440 306 250 304 90 304 C40 304 18 264 18 187 Z"/>
-        <path class="glass" d="M250 86 C220 82 190 80 166 79 C147 100 137 140 137 187 C137 234 147 274 166 295 C190 294 220 292 250 288 Z"/>
+        <path class="glass" d="M250 86 C222 85 194 87 169 89 C150 104 133.5 140 133.5 187 C133.5 234 150 270 169 285 C194 287 222 289 250 288 Z"/>
         <path class="roof" d="M250 86 C340 87 440 89 518 92 C534 130 536 160 536 187 C536 214 534 244 518 282 C440 285 340 287 250 288 Z"/>
         <rect class="pane" x="360" y="133" width="82" height="106" rx="8"/>
         <rect class="pane" x="266" y="133" width="90" height="106" rx="8"/>

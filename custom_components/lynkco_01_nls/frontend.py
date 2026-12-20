@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -45,11 +46,16 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
         lambda: json.loads((Path(__file__).parent / "manifest.json").read_text())
     )
     version = manifest.get("version", "0")
+    # Add a fingerprint of the card file, so browsers and the mobile app pick up
+    # every change (not only version bumps) after a restart.
+    digest = await hass.async_add_executor_job(
+        lambda: hashlib.sha1((www / "lynkco-01-nls-card.js").read_bytes()).hexdigest()[:8]
+    )
 
     await hass.http.async_register_static_paths(
         [StaticPathConfig("/lynkco_01_nls_static", str(www), False)]
     )
-    add_extra_js_url(hass, f"{CARD_URL}?v={version}")
+    add_extra_js_url(hass, f"{CARD_URL}?v={version}-{digest}")
     websocket_api.async_register_command(hass, ws_entities)
     hass.http.register_view(CarImageView())
     hass.data.setdefault(DOMAIN, {})["_version"] = version
