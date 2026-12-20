@@ -94,17 +94,24 @@ Before installing this component, make sure you have:
 3. Add the integration: **Settings → Devices & services → Add integration → Lynk & Co 01 (2023) · NLS**.
 
 ### Upgrading from 2.x (domain `lynkco`)
-Versions up to 2.0.1 used the domain `lynkco`, shared with other Lynk & Co integrations. 3.0.0 has its own domain, `lynkco_01_nls`. After updating:
+Versions up to 2.0.1 used the domain `lynkco`, shared with other Lynk & Co integrations. 3.0.0 has its own domain, `lynkco_01_nls`. The Marketplace can't update across a domain change, so the upgrade takes a few steps. Your car keeps its login, settings, entity IDs and history.
 
-1. Restart Home Assistant. Your car keeps working on the old version until you import it.
-2. **Settings → Devices & services → Add integration → Lynk & Co 01 (2023) · NLS → Import my car from the old version**, and confirm.
+> ⚠️ If the Marketplace offers **Delete and uninstall**, choose **Cancel**: that deletes your car's setup. The steps below never need it.
+
+1. **Put 3.0.0 next to the old version.** Open the **Terminal** add-on (or any shell on your HA) and run:
+   ```bash
+   cd /tmp && rm -rf lc && git clone -q --depth 1 -b v3.0.0 https://github.com/NULUSIOS/HASS-LC01-2023-NLS lc && cp -r lc/custom_components/lynkco_01_nls /config/custom_components/
+   ```
+   No shell? Download the source zip of the [v3.0.0 release](https://github.com/NULUSIOS/HASS-LC01-2023-NLS/releases/tag/v3.0.0) and copy its `custom_components/lynkco_01_nls` folder into your `config/custom_components` (Samba share or File editor).
+2. **Restart Home Assistant.** The car keeps working on the old version for now.
+3. **Import the car:** **Settings → Devices & services → Add integration → Lynk & Co 01 (2023) · NLS → Import my car from the old version**, and confirm.
    - The Lynk & Co login is copied, so you don't log in again.
-   - Every entity keeps its entity ID, name, area, labels and history, so automations and dashboards keep working.
+   - Every entity keeps its entity ID, name, area, labels and history.
    - The old `lynkco` entry is removed.
-3. Change these on your side:
+4. **Let the Marketplace track 3.0.0:** open this repository in **Settings → Marketplace**, choose **⋮ → Uninstall** (now it only removes the old 2.0.1 files), then **Install** and restart.
+5. **Rename on your side:**
    - dashboards: `type: custom:lynkco-card` → `type: custom:lynkco-01-nls-card`
    - automations and scripts: `lynkco.<action>` → `lynkco_01_nls.<action>` (for example `lynkco_01_nls.force_update_data`)
-4. Optional: delete the old `custom_components/lynkco` folder (for example with the File editor or Studio Code Server add-on) and restart.
 
 The import also works for a car set up with the integration this one was forked from, as long as it used the domain `lynkco`.
 
