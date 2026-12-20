@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.1.1
+Changed:
+- Card drawing matched to a real 2023 01 seen from above: hood edges, door and window sizes, charge port and fuel door positions. The fuel door is now drawn as its real outline instead of a circle.
+- Open hood and open tailgate are shaded over the panel itself, inside the car outline.
+
+New:
+- Card options `photo: false` (show the built-in drawing even when a photo is uploaded) and `preview: open` (draw every door, window and flap open, for checking the drawing; nothing is sent to the car).
+
+Fixed:
+- Browsers and the mobile app now load the new card after every update, without clearing their cache.
+
 ## v3.1.0
 New:
 - **Your own car photo on the card:** upload a top-view photo in the integration's options (Configure → Car photo). The card trims transparent margins and fits it by the car's length, so open or folded mirrors both work. The photo stays private (signed links for signed-in users only). See "Your own car photo" in the README.

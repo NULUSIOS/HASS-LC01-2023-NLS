@@ -12,7 +12,7 @@
  * entities: { key: entity_id }  (optional overrides)
  */
 
-const CARD_VERSION = "3.1.0";
+const CARD_VERSION = "3.1.1";
 const HOLD_MS = 1200;
 
 const TXT = {
