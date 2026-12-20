@@ -476,12 +476,11 @@ class LynkCoCard extends HTMLElement {
 
   _defaultCar() {
     // Our own simple drawing, same size and position as a 600x375 photo.
+    // No wheels: seen from straight above, the 01's 20" wheels sit under the body.
     return `
       <g class="draw">
-        <rect x="96" y="58" width="58" height="22" rx="8" class="tyre"/><rect x="96" y="295" width="58" height="22" rx="8" class="tyre"/>
-        <rect x="448" y="58" width="60" height="22" rx="8" class="tyre"/><rect x="448" y="295" width="60" height="22" rx="8" class="tyre"/>
         <path class="body" d="M18 187 C18 110 40 70 90 70 C250 70 440 68 520 74 C560 77 586 120 586 187 C586 254 560 297 520 300 C440 306 250 304 90 304 C40 304 18 264 18 187 Z"/>
-        <path class="glass" d="M250 86 C215 80 186 83 166 92 C156 125 154 150 154 187 C154 224 156 249 166 282 C186 291 215 294 250 288 Z"/>
+        <path class="glass" d="M250 86 C228 84 204 86 184 90 C160 112 143 150 143 187 C143 224 160 262 184 284 C204 288 228 290 250 288 Z"/>
         <path class="roof" d="M250 86 C340 87 440 89 518 92 C534 130 536 160 536 187 C536 214 534 244 518 282 C440 285 340 287 250 288 Z"/>
         <rect class="pane" x="357" y="133" width="82" height="106" rx="8"/>
         <rect class="pane" x="273" y="133" width="80" height="106" rx="8"/>
