@@ -50,6 +50,15 @@ FIELD_SPECS = {
 }
 
 
+# The API sends 32-bit floats, so 26.8 can arrive as 26.800001. Every decimal
+# value is rounded, except those that need all their digits.
+DECIMALS = 2
+FULL_PRECISION = {
+    "vehicle_record.position.latitude",
+    "vehicle_record.position.longitude",
+}
+
+
 def _is_timestamp_path(data_path):
     """Paths ending in updatedAt / vehicleUpdatedAt / *UpdatedAt hold ISO times."""
     return data_path[-1].lower().endswith("updatedat")
@@ -71,6 +80,7 @@ class LynkCoSensor(CoordinatorEntity, SensorEntity):
         self._vin = vin
         self._name = name
         self._data_path = data_path.split(".")
+        self._full_precision = data_path in FULL_PRECISION
         self._state_mapping = state_mapping
         self._scale = None
         spec = FIELD_SPECS.get(data_path)
@@ -112,7 +122,9 @@ class LynkCoSensor(CoordinatorEntity, SensorEntity):
         if self._state_mapping:
             return self._state_mapping.get(data, data)
         if self._scale is not None and isinstance(data, (int, float)):
-            return round(data * self._scale, 2)
+            data = data * self._scale
+        if isinstance(data, float) and not self._full_precision:
+            return round(data, DECIMALS)
         return data
 
     @property

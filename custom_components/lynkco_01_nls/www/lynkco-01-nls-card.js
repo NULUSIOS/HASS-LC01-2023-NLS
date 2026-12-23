@@ -12,7 +12,7 @@
  * entities: { key: entity_id }  (optional overrides)
  */
 
-const CARD_VERSION = "3.1.1";
+const CARD_VERSION = "3.1.2";
 const HOLD_MS = 1200;
 
 const TXT = {
@@ -248,7 +248,7 @@ class LynkCoCard extends HTMLElement {
 
   _num(key) {
     const v = parseFloat(this._v(key));
-    return isNaN(v) ? null : v;
+    return isNaN(v) ? null : Math.round(v * 100) / 100; // no 26.800001
   }
 
   _changed() {
@@ -665,7 +665,7 @@ class LynkCoCard extends HTMLElement {
           .join('<span class="dot">·</span>')}</div>
         <div class="gauges">
           <div class="g">${this._ring(batt, "var(--lc-teal)")}<div><div class="gt"><ha-icon icon="mdi:lightning-bolt"></ha-icon>${t.battery}</div><div class="gv">${battSub}</div></div></div>
-          <div class="g">${this._ring(fuelPct, "var(--lc-blue)")}<div><div class="gt"><ha-icon icon="mdi:gas-station"></ha-icon>${t.fuel}</div><div class="gv">${fKm != null ? fKm + " km" : ""}${fuelL != null ? ` <small>· ${fuelL} L</small>` : ""}</div></div></div>
+          <div class="g">${this._ring(fuelPct, "var(--lc-blue)")}<div><div class="gt"><ha-icon icon="mdi:gas-station"></ha-icon>${t.fuel}</div><div class="gv">${fKm != null ? fKm + " km" : ""}${fuelL != null ? ` <small>· ${Math.round(fuelL * 10) / 10} L</small>` : ""}</div></div></div>
         </div>
         <div class="btns">
           <div>${holdBtn("lock", "mdi:lock", t.lock, locked, "green")}<div class="lb">${locked ? t.locked : "&nbsp;"}</div></div>
@@ -844,7 +844,7 @@ const STYLE = `
   .problems { text-align:center; font-size:13px; min-height:6px; margin:0 0 8px; line-height:1.5; }
   .problems .red { color:var(--lc-red); } .problems .orange { color:var(--lc-orange); } .problems .dot { color:var(--secondary-text-color); margin:0 5px; }
   .gauges { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
-  .g { display:flex; align-items:center; gap:10px; background:var(--secondary-background-color); border-radius:12px; padding:8px 10px; min-width:0; }
+  .g { display:flex; align-items:center; gap:10px; background:var(--secondary-background-color); border-radius:12px; padding:8px 10px; min-width:0; } .g > div { min-width:0; }
   .ring { width:44px; height:44px; flex:none; } .ring .track { fill:none; stroke:var(--divider-color); stroke-width:5; }
   .ring .val { fill:none; stroke-width:5; stroke-linecap:round; } .ring text { fill:var(--primary-text-color); font-size:13px; }
   .gt { font-size:12px; color:var(--secondary-text-color); display:flex; align-items:center; gap:2px; } .gt ha-icon { --mdc-icon-size:14px; }

@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.1.2
+Fixed:
+- Decimal values from the car are rounded to 2 decimals in all sensors (the fuel level could show 26.800001 L, the trip meter 7376.3003 km). GPS coordinates keep all their digits.
+- Card: litres show at most one decimal, and long text in the battery and fuel boxes no longer runs over the edge.
+
 ## v3.1.1
 Changed:
 - Card drawing matched to a real 2023 01 seen from above: hood edges, door and window sizes, charge port and fuel door positions. The fuel door is now drawn as its real outline instead of a circle.
