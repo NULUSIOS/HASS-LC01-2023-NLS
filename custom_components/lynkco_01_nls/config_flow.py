@@ -117,7 +117,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         token_storage = get_token_storage(self.hass)
         tokens = await token_storage.async_load() or {}
         tokens[STORAGE_REFRESH_TOKEN_KEY] = refresh_token
-        ccc_token = await send_device_login(access_token)
+        ccc_token = await send_device_login(self.hass, access_token)
         if ccc_token:
             tokens[STORAGE_CCC_TOKEN_KEY] = ccc_token
         else:
@@ -130,7 +130,6 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         # Retrieve VINs by querying the API
         vins = await get_user_vins(ccc_token, user_id) if ccc_token and user_id else []
-        # For simplicity, we take the first VIN
         vin = vins[0] if vins else None
         if not vin:
             _LOGGER.error("No VINs found for the user")
@@ -153,7 +152,15 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 reason=reason,
             )
 
-        # New entry: ask for the car's name first (the car does not send it).
+        # New entry: take the first car on the account that is not added yet.
+        added = {
+            entry.data.get(CONFIG_VIN_KEY) for entry in self._async_current_entries()
+        }
+        vin = next((v for v in vins if v not in added), None)
+        if vin is None:
+            return self.async_abort(reason="already_configured")
+
+        # Ask for the car's name first (the car does not send it).
         self._new_vin = vin
         return await self.async_step_car_name()
 

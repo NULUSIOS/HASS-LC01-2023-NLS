@@ -4,8 +4,10 @@ import logging
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.const import ATTR_CONFIG_ENTRY_ID
+from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as config_validation
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.device_registry import DeviceEntry
@@ -77,6 +79,7 @@ CONFIG_SCHEMA = vol.Schema(
 
 async def async_setup(hass: HomeAssistant, config: dict):
     """Set up the component."""
+    register_services(hass)
     return True
 
 
@@ -106,7 +109,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
         raise
 
     entry.async_on_unload(entry.add_update_listener(options_update_listener))
-    await register_services(hass, entry)
     await setup_platforms(hass, entry)
 
     return True
@@ -121,101 +123,94 @@ async def options_update_listener(hass: HomeAssistant, entry: ConfigEntry):
     # Retrieve and update the coordinator's interval
     coordinator = hass.data[DOMAIN][entry.entry_id][COORDINATOR]
     coordinator.update_interval = timedelta(minutes=update_interval_minutes)
-    await register_services(hass, entry)
     await coordinator.async_refresh()
 
 
-async def register_services(hass: HomeAssistant, entry: ConfigEntry):
-    """Register the integration's services."""
-    vin = hass.data[DOMAIN][entry.entry_id][CONFIG_VIN_KEY]
-    expected_state_monitor: ExpectedStateMonitor = hass.data[DOMAIN][entry.entry_id][
-        DATA_EXPECTED_STATE
-    ]
+def _entry_for_call(hass: HomeAssistant, call: ServiceCall) -> ConfigEntry:
+    """Return the car a service call is for.
 
-    # Define async wrappers for your coroutine service calls
-    async def refresh_tokens_service(call):
-        await refresh_tokens(hass)
-
-    async def start_climate_service(call):
-        climate_level = call.data.get(
-            "climate_level",
-            "MEDIUM",
-        ).upper()
-        duration_in_minutes = call.data.get("duration_in_minutes", 15)
-
-        await expected_state_monitor.expect_state(
-            EXPECTED_STATE_CLIMATE_ON, hass, entry
+    The car field may be left empty only while there is a single car, so a
+    command can never reach the wrong one.
+    """
+    entry_id = call.data.get(ATTR_CONFIG_ENTRY_ID)
+    if entry_id:
+        entry = hass.config_entries.async_get_entry(entry_id)
+        if entry is None or entry.domain != DOMAIN:
+            raise ServiceValidationError(f"No Lynk & Co car found with ID {entry_id}.")
+    else:
+        # Count cars that are not loaded too: with two cars and one of them
+        # down, guessing would still be a guess.
+        entries = hass.config_entries.async_entries(
+            DOMAIN, include_ignore=False, include_disabled=False
         )
-        await start_climate(hass, vin, climate_level, duration_in_minutes)
+        if not entries:
+            raise ServiceValidationError("No Lynk & Co car is set up.")
+        if len(entries) > 1:
+            raise ServiceValidationError(
+                "There is more than one car: choose which one in the Car field "
+                f"({ATTR_CONFIG_ENTRY_ID})."
+            )
+        entry = entries[0]
+    if entry.state is not ConfigEntryState.LOADED:
+        raise ServiceValidationError(f"{entry.title} is not ready.")
+    return entry
 
-    async def stop_climate_service(call):
-        await expected_state_monitor.expect_state(
-            EXPECTED_STATE_CLIMATE_OFF, hass, entry
-        )
-        await stop_climate(hass, vin)
 
-    async def lock_doors_service(call):
-        await expected_state_monitor.expect_state(EXPECTED_STATE_LOCKED, hass, entry)
-        await lock_doors(hass, vin)
+@callback
+def register_services(hass: HomeAssistant) -> None:
+    """Register the integration's services, once for all cars."""
 
-    async def unlock_doors_service(call):
-        await expected_state_monitor.expect_state(EXPECTED_STATE_UNLOCKED, hass, entry)
-        await unlock_doors(hass, vin)
+    def car(call: ServiceCall):
+        entry = _entry_for_call(hass, call)
+        data = hass.data[DOMAIN][entry.entry_id]
+        return entry, data[CONFIG_VIN_KEY], data[DATA_EXPECTED_STATE]
 
-    async def start_flash_lights_service(call):
-        await start_flash_lights(hass, vin)
+    async def refresh_tokens_service(call: ServiceCall):
+        await refresh_tokens(hass)  # one login, shared by all cars
 
-    async def stop_flash_lights_service(call):
-        await stop_flash_lights(hass, vin)
+    async def force_update_data_service(call: ServiceCall):
+        await force_update_data(hass, _entry_for_call(hass, call))
 
-    async def start_honk_service(call):
-        await start_honk(hass, vin)
+    async def start_climate_service(call: ServiceCall):
+        entry, vin, monitor = car(call)
+        level = call.data.get("climate_level", "MEDIUM").upper()
+        duration = call.data.get("duration_in_minutes", 15)
+        await monitor.expect_state(EXPECTED_STATE_CLIMATE_ON, hass, entry)
+        await start_climate(hass, vin, level, duration)
 
-    async def start_honk_flash_service(call):
-        await start_honk_flash(hass, vin)
-
-    async def stop_honk_service(call):
-        await stop_honk(hass, vin)
-
-    async def force_update_data_service(call):
-        await force_update_data(hass, entry)
-
-    async def start_engine_service(call):
-        await expected_state_monitor.expect_state(EXPECTED_STATE_ENGINE_ON, hass, entry)
+    async def start_engine_service(call: ServiceCall):
+        entry, vin, monitor = car(call)
+        await monitor.expect_state(EXPECTED_STATE_ENGINE_ON, hass, entry)
         await start_engine(hass, vin, call.data.get("duration_in_minutes", 15))
 
-    async def stop_engine_service(call):
-        await expected_state_monitor.expect_state(
-            EXPECTED_STATE_ENGINE_OFF, hass, entry
-        )
-        await stop_engine(hass, vin)
+    def command(send, expected_state=None):
+        """Build a handler for a command that needs only the car."""
 
-    # Common services registration
-    hass.services.async_register(
-        DOMAIN, SERVICE_REFRESH_TOKENS_KEY, refresh_tokens_service
-    )
-    hass.services.async_register(
-        DOMAIN, SERVICE_START_CLIMATE_KEY, start_climate_service
-    )
-    hass.services.async_register(DOMAIN, SERVICE_STOP_CLIMATE_KEY, stop_climate_service)
-    hass.services.async_register(DOMAIN, SERVICE_LOCK_DOORS_KEY, lock_doors_service)
-    hass.services.async_register(DOMAIN, SERVICE_UNLOCK_DOORS_KEY, unlock_doors_service)
-    hass.services.async_register(
-        DOMAIN, SERVICE_START_FLASHLIGHT_KEY, start_flash_lights_service
-    )
-    hass.services.async_register(
-        DOMAIN, SERVICE_STOP_FLASHLIGHT_KEY, stop_flash_lights_service
-    )
-    hass.services.async_register(DOMAIN, SERVICE_START_HONK_KEY, start_honk_service)
-    hass.services.async_register(
-        DOMAIN, SERVICE_START_HONK_FLASH_KEY, start_honk_flash_service
-    )
-    hass.services.async_register(DOMAIN, SERVICE_STOP_HONK_KEY, stop_honk_service)
-    hass.services.async_register(
-        DOMAIN, SERVICE_FORCE_UPDATE_KEY, force_update_data_service
-    )
-    hass.services.async_register(DOMAIN, SERVICE_START_ENGINE_KEY, start_engine_service)
-    hass.services.async_register(DOMAIN, SERVICE_STOP_ENGINE_KEY, stop_engine_service)
+        async def handler(call: ServiceCall):
+            entry, vin, monitor = car(call)
+            if expected_state is not None:
+                await monitor.expect_state(expected_state, hass, entry)
+            await send(hass, vin)
+
+        return handler
+
+    handlers = {
+        SERVICE_REFRESH_TOKENS_KEY: refresh_tokens_service,
+        SERVICE_FORCE_UPDATE_KEY: force_update_data_service,
+        SERVICE_START_CLIMATE_KEY: start_climate_service,
+        SERVICE_STOP_CLIMATE_KEY: command(stop_climate, EXPECTED_STATE_CLIMATE_OFF),
+        SERVICE_LOCK_DOORS_KEY: command(lock_doors, EXPECTED_STATE_LOCKED),
+        SERVICE_UNLOCK_DOORS_KEY: command(unlock_doors, EXPECTED_STATE_UNLOCKED),
+        SERVICE_START_FLASHLIGHT_KEY: command(start_flash_lights),
+        SERVICE_STOP_FLASHLIGHT_KEY: command(stop_flash_lights),
+        SERVICE_START_HONK_KEY: command(start_honk),
+        SERVICE_START_HONK_FLASH_KEY: command(start_honk_flash),
+        SERVICE_STOP_HONK_KEY: command(stop_honk),
+        SERVICE_START_ENGINE_KEY: start_engine_service,
+        SERVICE_STOP_ENGINE_KEY: command(stop_engine, EXPECTED_STATE_ENGINE_OFF),
+    }
+    for name, handler in handlers.items():
+        hass.services.async_register(DOMAIN, name, handler)
 
 
 async def setup_data_coordinator(hass: HomeAssistant, entry: ConfigEntry):

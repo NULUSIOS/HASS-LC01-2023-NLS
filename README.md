@@ -162,6 +162,11 @@ This component offers various services to interact with your vehicle, including:
 - `force_update_data`: Forcing update data from the vehicle, bypassing night limit.
 - `refresh_tokens`: Refreshes authentication tokens, this should not be needed, handled automatically.
 
+#### More than one car
+
+With one car nothing changes: leave the **Car** field (`config_entry_id`) empty. With two or more, every command needs it, and a call without it is refused instead of going to the wrong car.
+To add another car, add the integration again: it takes the next car on the account. All cars must be on the same Lynk & Co account, because the login is stored once.
+
 #### Detailed Service Information
 
 - **start_engine / stop_engine**: This service allows you to remotely start or stop your vehicle's engine. It's not officially supported by the Lynk & Co app.

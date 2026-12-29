@@ -6,6 +6,13 @@ start_climate:
   name: Start Climate
   description: Starts the pre heating at the specified level.
   fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
     duration_in_minutes:
       name: "Duration in Minutes"
       description: "Maximum time to run pre climate"
@@ -31,43 +38,122 @@ start_climate:
 stop_climate:
   name: Stop Climate
   description: Stops the pre heating 
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
 
 lock_doors:
   name: Lock doors
   description: Lock all the vehicle doors and trunk.
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
 
 unlock_doors:
   name: Unlock doors
   description: Unlock all the vehicle doors and trunk.
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
 
 force_update_data:
   name: Force update data
   description: Update data on demand
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
 
 start_flash_lights:
   name: Start Flash Lights
   description: Starts the turn signals of the car
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
 
 stop_flash_lights:
   name: Stop Flash Lights
   description: Stops the turn signals of the car
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
 
 start_honk:
   name: Start Honking
   description: Make the car honk
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
 
 stop_honk:
   name: Stop Honking
   description: Stops the honk
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
 
 start_honk_flash:
   name: Start Honking and start flashing
   description: Make the car honk and start flashing
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
 
 start_engine:
   name: Start engine
   description: Starts the engine, this is an undocumented feature, see README for details
   fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls
     duration_in_minutes:
       name: "Duration in Minutes"
       description: "Maximum time to run engine"
@@ -82,3 +168,11 @@ start_engine:
 stop_engine:
   name: Stop engine
   description: Stops the engine if started from start engine service, this is an undocumented feature, see README for details
+  fields:
+    config_entry_id:
+      name: "Car"
+      description: "Which car. Needed only when you have more than one."
+      required: false
+      selector:
+        config_entry:
+          integration: lynkco_01_nls

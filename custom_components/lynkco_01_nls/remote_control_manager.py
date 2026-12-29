@@ -1,6 +1,7 @@
 import logging
 
 from .const import (
+    CONFIG_VIN_KEY,
     COORDINATOR,
     DATA_IS_FORCE_UPDATE,
     DOMAIN,
@@ -27,7 +28,7 @@ def _get(data, path):
 def _entry_data_for_vin(hass, vin):
     for value in hass.data.get(DOMAIN, {}).values():
         if isinstance(value, dict) and COORDINATOR in value:
-            if _get(value[COORDINATOR].data, "vehicle_record.vin") in (None, vin):
+            if value.get(CONFIG_VIN_KEY) == vin:
                 return value
     return None
 

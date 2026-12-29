@@ -8,6 +8,7 @@ import uuid
 
 import aiohttp
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
 from .const import (
@@ -89,62 +90,59 @@ async def refresh_tokens(hass):
         "refresh_token": refresh_token,
         "grant_type": "refresh_token",
     }
-    async with aiohttp.ClientSession(
-        connector=aiohttp.TCPConnector(ssl=False)
-    ) as session:
-        async with session.post(
-            "https://login.lynkco.com/dc6c7c0c-5ba7-414a-a7d1-d62ca1f73d13/b2c_1a_signin_mfa/oauth2/v2.0/token",
-            headers=headers,
-            data=data,
-        ) as response:
-            if response.status == 200:
-                tokens = await response.json()
-                stored_tokens = await token_storage.async_load() or {}
-                new_refresh_token = tokens.get("refresh_token")
-                if new_refresh_token:
-                    _LOGGER.debug("Refreshed refresh token")
-                    stored_tokens[STORAGE_REFRESH_TOKEN_KEY] = new_refresh_token
+    async with async_get_clientsession(hass).post(
+        "https://login.lynkco.com/dc6c7c0c-5ba7-414a-a7d1-d62ca1f73d13/b2c_1a_signin_mfa/oauth2/v2.0/token",
+        headers=headers,
+        data=data,
+    ) as response:
+        if response.status == 200:
+            tokens = await response.json()
+            stored_tokens = await token_storage.async_load() or {}
+            new_refresh_token = tokens.get("refresh_token")
+            if new_refresh_token:
+                _LOGGER.debug("Refreshed refresh token")
+                stored_tokens[STORAGE_REFRESH_TOKEN_KEY] = new_refresh_token
+            else:
+                _LOGGER.error("New refresh token is None")
+                set_auth_failed(hass, True)
+                raise ConfigEntryAuthFailed(
+                    "Token has expired, please re-authenticate."
+                )
+            access_token = tokens["access_token"]
+            if access_token:
+                ccc_token = await send_device_login(hass, access_token)
+                if ccc_token:
+                    _LOGGER.debug("Refreshed ccc token")
+                    stored_tokens[STORAGE_CCC_TOKEN_KEY] = ccc_token
                 else:
-                    _LOGGER.error("New refresh token is None")
+                    _LOGGER.error("New ccc token is None, please re-authenticate")
                     set_auth_failed(hass, True)
                     raise ConfigEntryAuthFailed(
                         "Token has expired, please re-authenticate."
                     )
-                access_token = tokens["access_token"]
-                if access_token:
-                    ccc_token = await send_device_login(access_token)
-                    if ccc_token:
-                        _LOGGER.debug("Refreshed ccc token")
-                        stored_tokens[STORAGE_CCC_TOKEN_KEY] = ccc_token
-                    else:
-                        _LOGGER.error("New ccc token is None, please re-authenticate")
-                        set_auth_failed(hass, True)
-                        raise ConfigEntryAuthFailed(
-                            "Token has expired, please re-authenticate."
-                        )
-                else:
-                    _LOGGER.error("Access token is None")
-                    ccc_token = None
-                await token_storage.async_save(stored_tokens)
-                return ccc_token
-            elif response.status in (400, 401, 403):
-                _LOGGER.error(
-                    "Lynk & Co refused the refresh token (HTTP %s): %s",
-                    response.status,
-                    await response.text(),
-                )
-                set_auth_failed(hass, True)
-                raise ConfigEntryAuthFailed(
-                    "Lynk & Co login has expired, please log in again."
-                )
             else:
-                _LOGGER.error(
-                    "Failed to get new refresh token, HTTP status: %s", response.status
-                )
+                _LOGGER.error("Access token is None")
+                ccc_token = None
+            await token_storage.async_save(stored_tokens)
+            return ccc_token
+        elif response.status in (400, 401, 403):
+            _LOGGER.error(
+                "Lynk & Co refused the refresh token (HTTP %s): %s",
+                response.status,
+                await response.text(),
+            )
+            set_auth_failed(hass, True)
+            raise ConfigEntryAuthFailed(
+                "Lynk & Co login has expired, please log in again."
+            )
+        else:
+            _LOGGER.error(
+                "Failed to get new refresh token, HTTP status: %s", response.status
+            )
     return None
 
 
-async def send_device_login(access_token: str):
+async def send_device_login(hass, access_token: str):
     headers = {
         "user-agent": "LynkCo/3016 CFNetwork/1492.0.1 Darwin/23.3.0",
         "accept": "application/json",
@@ -155,14 +153,11 @@ async def send_device_login(access_token: str):
         "api-version": "1",
     }
     data = {"deviceUuid": str(uuid.uuid4()), "isLogin": True}
-    async with (
-        aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=False)) as session,
-        session.post(
-            "https://iam-service-prod.westeurope.cloudapp.azure.com/validate-session",
-            headers=headers,
-            json=data,
-        ) as response,
-    ):
+    async with async_get_clientsession(hass).post(
+        "https://iam-service-prod.westeurope.cloudapp.azure.com/validate-session",
+        headers=headers,
+        json=data,
+    ) as response:
         if response.status == 200:
             data = await response.json()
             return data["cccToken"]
