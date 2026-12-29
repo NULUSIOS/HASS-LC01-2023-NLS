@@ -46,7 +46,7 @@ async def get_ccc_token(hass):
     """Retrieve the CCC token from file if is valid."""
     async with ccc_token_lock:
         token_storage = get_token_storage(hass)
-        tokens = await token_storage.async_load()
+        tokens = await token_storage.async_load() or {}
         ccc_token = tokens.get(STORAGE_CCC_TOKEN_KEY)
         if ccc_token is None or await is_token_expired(ccc_token):
             ccc_token = await refresh_tokens(hass)
@@ -72,7 +72,7 @@ def get_token_storage(hass):
 
 async def refresh_tokens(hass):
     token_storage = get_token_storage(hass)
-    tokens = await token_storage.async_load()
+    tokens = await token_storage.async_load() or {}
     refresh_token = tokens.get(STORAGE_REFRESH_TOKEN_KEY)
     if refresh_token is None:
         _LOGGER.error("Refresh token is None, re-authenticate")
@@ -99,7 +99,7 @@ async def refresh_tokens(hass):
         ) as response:
             if response.status == 200:
                 tokens = await response.json()
-                stored_tokens = await token_storage.async_load()
+                stored_tokens = await token_storage.async_load() or {}
                 new_refresh_token = tokens.get("refresh_token")
                 if new_refresh_token:
                     _LOGGER.debug("Refreshed refresh token")
@@ -174,7 +174,7 @@ async def send_device_login(access_token: str):
 
 async def get_user_id(hass, ccc_token, vin):
     token_storage = get_token_storage(hass)
-    tokens = await token_storage.async_load()
+    tokens = await token_storage.async_load() or {}
     user_id = tokens.get(STORAGE_USER_ID_KEY)
     if user_id is not None:
         return user_id

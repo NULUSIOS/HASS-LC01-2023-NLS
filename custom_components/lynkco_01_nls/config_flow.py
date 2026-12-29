@@ -7,7 +7,13 @@ import aiohttp
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.helpers.selector import FileSelector, FileSelectorConfig
+from homeassistant.helpers.selector import (
+    FileSelector,
+    FileSelectorConfig,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .car_image import ACCEPT, InvalidImage, async_remove_image, async_store_image
 from .const import (
@@ -61,7 +67,11 @@ _LOGGER = logging.getLogger(__name__)
 STEP_DIRECT_LOGIN_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONFIG_EMAIL_KEY): str,
-        vol.Required(CONFIG_PASSWORD_KEY): str,
+        vol.Required(CONFIG_PASSWORD_KEY): TextSelector(
+            TextSelectorConfig(
+                type=TextSelectorType.PASSWORD, autocomplete="current-password"
+            )
+        ),
     }
 )
 

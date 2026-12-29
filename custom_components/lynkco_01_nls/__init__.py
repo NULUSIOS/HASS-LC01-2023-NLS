@@ -85,11 +85,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     if DOMAIN not in hass.data:
         hass.data[DOMAIN] = {}
 
-    if entry.entry_id in hass.data[DOMAIN]:
-        # The entry is already set up; possibly due to re-authentication or reload
-        _LOGGER.debug(f"Entry {entry.entry_id} is already set up.")
-        return True
-
     # A car imported from the old `lynkco` domain: move its device and entities
     # (same entity IDs) before this entry creates any entity.
     await async_finish_legacy_import(hass, entry)
@@ -103,7 +98,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
         DATA_EXPECTED_STATE: expected_state_monitor,
     }
 
-    await setup_data_coordinator(hass, entry)
+    try:
+        await setup_data_coordinator(hass, entry)
+    except BaseException:
+        # Leave nothing behind, so Home Assistant's next attempt starts clean.
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+        raise
 
     entry.async_on_unload(entry.add_update_listener(options_update_listener))
     await register_services(hass, entry)
@@ -292,20 +292,20 @@ async def update_data(hass: HomeAssistant, entry: ConfigEntry):
     else:
         combined_data["vehicle_shadow"] = shadow
 
+    address = "Unavailable"
     address_raw = "Unavailable"
     if latitude is not None and longitude is not None:
         address_response = await async_fetch_vehicle_address_data(
             hass, latitude, longitude
         )
-        address = parse_address(address_response)
         if (
             isinstance(address_response, dict)
             and "addressComponents" in address_response
         ):
+            address = parse_address(address_response)
             address_data = address_response["addressComponents"]
             address_raw = ", ".join(component["longName"] for component in address_data)
     else:
-        address = "Unavailable"
         _LOGGER.error("Latitude or longitude not available for address lookup.")
 
     combined_data["vehicle_address"] = address
