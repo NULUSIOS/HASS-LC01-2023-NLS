@@ -1,5 +1,21 @@
 # Changelog
 
+## v3.2.0
+Security:
+- **Certificate checks are on.** All connections now verify the server. The car's own servers use a private Geely certificate that no system knows, so the integration carries that certificate and accepts only that one.
+- New option **Check the car servers' certificate** (at login and in Configure, on by default). Geely's certificate expires on 28 June 2028. If it is renewed before an update is out, you can turn the check off to keep going; the README explains the risk.
+- The password is hidden while you type it.
+
+New:
+- **More than one car:** adding the integration again takes the next car on the account, and every action has a **Car** field. With one car nothing changes. With two or more, an action without a car is refused instead of going to the wrong one.
+- Card: hold buttons stay filled until you let go, and the command is sent when you do. Moving your finger away cancels it. The mobile app also gives haptic feedback.
+
+Fixed:
+- If the first refresh failed, the integration stayed without entities until Home Assistant was restarted.
+- A failed address lookup made all entities unavailable; now only the address shows "Unavailable".
+- Without a saved login the integration crashed instead of asking you to log in again.
+- The "is the car driving?" check before a command now looks at the car the command is for.
+
 ## v3.1.2
 Fixed:
 - Decimal values from the car are rounded to 2 decimals in all sensors (the fuel level could show 26.800001 L, the trip meter 7376.3003 km). GPS coordinates keep all their digits.
