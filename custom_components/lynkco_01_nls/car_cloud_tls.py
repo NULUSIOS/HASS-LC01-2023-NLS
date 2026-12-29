@@ -10,9 +10,14 @@ replaces it, requests fail with a certificate error until it is updated here:
 
     openssl s_client -connect vehicle-data-tls.aion.connectedcar.cloud:443 \\
       -servername vehicle-data-tls.aion.connectedcar.cloud </dev/null | openssl x509
+
+Owners can turn the check off in the options, for example to keep going between
+such a renewal and the next release. It is on unless they do.
 """
 
 import ssl
+
+from .const import CONFIG_VERIFY_CERTIFICATE, CONFIG_VIN_KEY, DOMAIN
 
 CAR_CLOUD_CERTIFICATE = """\
 -----BEGIN CERTIFICATE-----
@@ -65,5 +70,19 @@ CAR_CLOUD_SSL = create_ssl_context(CAR_CLOUD_CERTIFICATE)
 
 CERTIFICATE_CHANGED = (
     "The certificate of the Lynk & Co car servers is not the expected one, so "
-    "nothing was sent. It was probably renewed: check for an update of this integration."
+    "nothing was sent. It was probably renewed: check for an update of this "
+    "integration, or turn the certificate check off in its options until there is one."
 )
+
+
+def car_cloud_ssl(hass, vin) -> ssl.SSLContext | bool:
+    """Return the `ssl` argument for a request about this car."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.data.get(CONFIG_VIN_KEY) == vin:
+            return ssl_argument(entry.options.get(CONFIG_VERIFY_CERTIFICATE, True))
+    return CAR_CLOUD_SSL
+
+
+def ssl_argument(verify: bool) -> ssl.SSLContext | bool:
+    """Return the pinned context, or False when the owner turned the check off."""
+    return CAR_CLOUD_SSL if verify else False

@@ -10,7 +10,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
-from .car_cloud_tls import CAR_CLOUD_SSL
+from .car_cloud_tls import car_cloud_ssl
 from .const import (
     DATA_AUTH_FAILED,
     DOMAIN,
@@ -181,7 +181,7 @@ async def get_user_id(hass, ccc_token, vin):
     async with async_get_clientsession(hass).get(
         f"https://delegated-driver-tls.aion.connectedcar.cloud/delegated-driver/api/delegateddriver/v1/vehicle/{vin}/drivers",
         headers=headers,
-        ssl=CAR_CLOUD_SSL,
+        ssl=car_cloud_ssl(hass, vin),
     ) as response:
         if response.status == 200:
             response_json = await response.json()

@@ -33,7 +33,11 @@
         "description": "Please enter your credentials.",
         "data": {
           "email": "Email Address",
-          "password": "Password"
+          "password": "Password",
+          "verify_certificate": "Check the car servers' certificate (recommended)"
+        },
+        "data_description": {
+          "verify_certificate": "Lynk & Co's car servers use a private certificate that this integration knows. With the check on, your login, the car's location and the lock and engine commands go only to those servers. Turn it off only if the certificate was renewed and there is no update yet: until you turn it on again, someone on the network path could read or change that traffic."
         }
       },
       "direct_login_2fa": {
@@ -47,7 +51,11 @@
         "title": "Browser Login",
         "description": "1. Open this URL in a desktop browser and complete the login (password, CAPTCHA and any 2FA):\n\n{auth_url}\n\n2. After the final step the browser tries to open a link starting with `msauth://` and shows an error page – this is expected.\n3. Copy that `msauth://...` link. It is usually shown in the address bar; if not, open the developer tools (F12) → Network tab, find the request to `msauth://...` and copy its URL.\n4. Paste it below. You may paste the whole `msauth://...?code=...` link or just the `code` value on its own.",
         "data": {
-          "redirect_uri": "Redirect link or authorization code"
+          "redirect_uri": "Redirect link or authorization code",
+          "verify_certificate": "Check the car servers' certificate (recommended)"
+        },
+        "data_description": {
+          "verify_certificate": "Lynk & Co's car servers use a private certificate that this integration knows. With the check on, your login, the car's location and the lock and engine commands go only to those servers. Turn it off only if the certificate was renewed and there is no update yet: until you turn it on again, someone on the network path could read or change that traffic."
         }
       },
       "reauth_confirm": {
@@ -80,12 +88,14 @@
           "service_due_days": "'Service due soon' below this many days",
           "charge_below_percent": "'Needs charging' below this battery %",
           "car_image": "Car photo (top view, PNG / WebP / JPEG)",
-          "remove_car_image": "Remove the car photo (use the built-in drawing)"
+          "remove_car_image": "Remove the car photo (use the built-in drawing)",
+          "verify_certificate": "Check the car servers' certificate (recommended)"
         },
         "description": "Configure your Lynk & Co integration settings.",
         "title": "Lynk & Co Integration Settings",
         "data_description": {
-          "car_image": "Your own photo on the dashboard card (optional): a straight top view of your 01, front pointing LEFT, not mirrored. Crop it so the tip of the front bumper touches the left edge and the tip of the rear bumper touches the right edge. Top and bottom may be cut at the body or at the mirror tips, folded or open mirrors both work. A transparent background (PNG or WebP) looks best; any fully transparent margin is trimmed automatically. The car is 4541 mm long and 1857 mm wide, so a crop without mirrors is about 2.44 : 1 (for example 1600 x 655 px). Use at least 1200 px across for sharp edges. See the README for examples."
+          "car_image": "Your own photo on the dashboard card (optional): a straight top view of your 01, front pointing LEFT, not mirrored. Crop it so the tip of the front bumper touches the left edge and the tip of the rear bumper touches the right edge. Top and bottom may be cut at the body or at the mirror tips, folded or open mirrors both work. A transparent background (PNG or WebP) looks best; any fully transparent margin is trimmed automatically. The car is 4541 mm long and 1857 mm wide, so a crop without mirrors is about 2.44 : 1 (for example 1600 x 655 px). Use at least 1200 px across for sharp edges. See the README for examples.",
+          "verify_certificate": "Lynk & Co's car servers use a private certificate that this integration knows. With the check on, your login, the car's location and the lock and engine commands go only to those servers. Turn it off only if the certificate was renewed and there is no update yet: until you turn it on again, someone on the network path could read or change that traffic."
         }
       }
     },

@@ -11,7 +11,7 @@ import yarl
 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .car_cloud_tls import CAR_CLOUD_SSL
+from .car_cloud_tls import ssl_argument
 
 _LOGGER = logging.getLogger(__name__)
 login_b2c_url = "https://login.lynkco.com/lynkcoprod.onmicrosoft.com/b2c_1a_signin_mfa/"
@@ -394,7 +394,9 @@ async def getTokens(
     return None, None, None
 
 
-async def get_user_vins(hass, ccc_token: str, user_id: str) -> list[str]:
+async def get_user_vins(
+    hass, ccc_token: str, user_id: str, verify: bool = True
+) -> list[str]:
     """Fetch a list of VINs associated with the logged in user."""
     headers = {
         "Authorization": f"Bearer {ccc_token}",
@@ -405,7 +407,7 @@ async def get_user_vins(hass, ccc_token: str, user_id: str) -> list[str]:
         async with async_get_clientsession(hass).get(
             f"{user_lifecycle_base_url}{user_id}/activevehicles",
             headers=headers,
-            ssl=CAR_CLOUD_SSL,
+            ssl=ssl_argument(verify),
         ) as response:
             if response.status == 200:
                 data = await response.json()

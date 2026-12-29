@@ -145,6 +145,7 @@ Options can be configured through the Options Flow in the Home Assistant UI:
    - Hours without a report before data counts as stale (default 24).
    - "Service due soon" thresholds in km (default 500) and days (default 15).
    - "Needs charging" battery threshold in % (default 70).
+   - Check the car servers' certificate (default on, also asked at login). These servers use a private Geely certificate, so the integration carries it and accepts only that one. It expires on 28 June 2028; if it is renewed before an update is out, you can turn the check off to keep going. While it is off, someone on the network path could read or change the traffic, including the lock and engine commands.
 
 ## Features and Usage
 The device will auto-update once every other hour by default and is configurable in the options flow to update every 1-24 hours.

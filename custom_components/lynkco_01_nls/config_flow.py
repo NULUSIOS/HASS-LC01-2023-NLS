@@ -37,6 +37,7 @@ from .const import (
     CONFIG_PASSWORD_KEY,
     CONFIG_REDIRECT_URI_KEY,
     CONFIG_SCAN_INTERVAL_KEY,
+    CONFIG_VERIFY_CERTIFICATE,
     CONFIG_VIN_KEY,
     DOMAIN,
     STORAGE_REFRESH_TOKEN_KEY,
@@ -72,6 +73,7 @@ STEP_DIRECT_LOGIN_DATA_SCHEMA = vol.Schema(
                 type=TextSelectorType.PASSWORD, autocomplete="current-password"
             )
         ),
+        vol.Optional(CONFIG_VERIFY_CERTIFICATE, default=True): bool,
     }
 )
 
@@ -84,6 +86,7 @@ STEP_DIRECT_LOGIN_2FA_DATA_SCHEMA = vol.Schema(
 STEP_REDIRECT_LOGIN_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONFIG_REDIRECT_URI_KEY): str,
+        vol.Optional(CONFIG_VERIFY_CERTIFICATE, default=True): bool,
     }
 )
 
@@ -104,12 +107,24 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._reauth_entry: config_entries.ConfigEntry | None = None
         self._login_code_verifier: str | None = None
         self._session: aiohttp.ClientSession | None = None
+        self._verify_certificate = True
         self._login_details: dict[str, str | None] = {}
 
     @staticmethod
     def async_get_options_flow(config_entry):
         """Return the options flow handler."""
         return OptionsFlowHandler()
+
+    def _login_schema(self, schema: vol.Schema) -> vol.Schema:
+        """Show the certificate choice as it is now (a re-login keeps the car's)."""
+        return self.add_suggested_values_to_schema(
+            schema, {CONFIG_VERIFY_CERTIFICATE: self._verify_certificate}
+        )
+
+    def _use_entry(self, entry: config_entries.ConfigEntry) -> None:
+        """Log in again for a car that is already set up."""
+        self._reauth_entry = entry
+        self._verify_certificate = entry.options.get(CONFIG_VERIFY_CERTIFICATE, True)
 
     async def _finalize_with_tokens(
         self, access_token: str, refresh_token: str, id_token: str
@@ -129,7 +144,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         user_id = claims.get("snowflakeId")
 
         # Retrieve VINs by querying the API
-        vins = await get_user_vins(self.hass, ccc_token, user_id) if ccc_token and user_id else []
+        vins = (
+            await get_user_vins(
+                self.hass, ccc_token, user_id, self._verify_certificate
+            )
+            if ccc_token and user_id
+            else []
+        )
         vin = vins[0] if vins else None
         if not vin:
             _LOGGER.error("No VINs found for the user")
@@ -149,6 +170,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_update_reload_and_abort(
                 self._reauth_entry,
                 data={**self._reauth_entry.data, CONFIG_VIN_KEY: vin},
+                options={
+                    **self._reauth_entry.options,
+                    CONFIG_VERIFY_CERTIFICATE: self._verify_certificate,
+                },
                 reason=reason,
             )
 
@@ -171,6 +196,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_create_entry(
                 title=name,
                 data={CONFIG_VIN_KEY: self._new_vin},
+                options={CONFIG_VERIFY_CERTIFICATE: self._verify_certificate},
             )
         return self.async_show_form(
             step_id="car_name",
@@ -212,6 +238,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
 
         if user_input:
+            self._verify_certificate = user_input.get(CONFIG_VERIFY_CERTIFICATE, True)
             redirect_uri = user_input.get(CONFIG_REDIRECT_URI_KEY)
             login_code_verifier = self._login_code_verifier
 
@@ -241,7 +268,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="redirect_login",
-            data_schema=STEP_REDIRECT_LOGIN_DATA_SCHEMA,
+            data_schema=self._login_schema(STEP_REDIRECT_LOGIN_DATA_SCHEMA),
             description_placeholders={"auth_url": auth_url},
             errors=errors,
         )
@@ -256,6 +283,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         session = self._session
 
         if user_input:
+            self._verify_certificate = user_input.get(CONFIG_VERIFY_CERTIFICATE, True)
             email = user_input.get("email")
             password = user_input.get("password")
 
@@ -288,12 +316,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # Re-show the form with errors if validation fails
                 return self.async_show_form(
                     step_id="direct_login",
-                    data_schema=STEP_DIRECT_LOGIN_DATA_SCHEMA,
+                    data_schema=self._login_schema(STEP_DIRECT_LOGIN_DATA_SCHEMA),
                     errors=errors,
                 )
         return self.async_show_form(
             step_id="direct_login",
-            data_schema=STEP_DIRECT_LOGIN_DATA_SCHEMA,
+            data_schema=self._login_schema(STEP_DIRECT_LOGIN_DATA_SCHEMA),
             errors=errors,
         )
 
@@ -340,7 +368,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reauth(self, entry_data=None):
         """Started by Home Assistant when the stored login stops working."""
-        self._reauth_entry = self._get_reauth_entry()
+        self._use_entry(self._get_reauth_entry())
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input=None):
@@ -351,7 +379,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reconfigure(self, user_input=None):
         """Let the user log in again at any time from the integration page."""
-        self._reauth_entry = self._get_reconfigure_entry()
+        self._use_entry(self._get_reconfigure_entry())
         return await self.async_step_user()
 
 
@@ -410,6 +438,10 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     CONFIG_CHARGE_BELOW_PERCENT,
                     default=self.config_entry.options.get(CONFIG_CHARGE_BELOW_PERCENT, DEFAULT_CHARGE_BELOW_PERCENT),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+                vol.Optional(
+                    CONFIG_VERIFY_CERTIFICATE,
+                    default=self.config_entry.options.get(CONFIG_VERIFY_CERTIFICATE, True),
+                ): bool,
                 vol.Optional(CONFIG_CAR_IMAGE): FileSelector(FileSelectorConfig(accept=ACCEPT)),
                 vol.Optional(CONFIG_REMOVE_CAR_IMAGE, default=False): bool,
             }

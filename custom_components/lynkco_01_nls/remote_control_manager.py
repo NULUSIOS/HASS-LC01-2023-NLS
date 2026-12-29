@@ -10,7 +10,7 @@ import aiohttp
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .car_cloud_tls import CAR_CLOUD_SSL, CERTIFICATE_CHANGED
+from .car_cloud_tls import CERTIFICATE_CHANGED, car_cloud_ssl
 from .token_manager import get_ccc_token, get_user_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -91,7 +91,7 @@ async def make_http_request(hass, url, data, vin):
     }
     try:
         async with async_get_clientsession(hass).post(
-            url, headers=headers, json=data, ssl=CAR_CLOUD_SSL
+            url, headers=headers, json=data, ssl=car_cloud_ssl(hass, vin)
         ) as response:
             if response.status == 200:
                 return True

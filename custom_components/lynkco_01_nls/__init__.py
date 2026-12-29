@@ -291,7 +291,7 @@ async def update_data(hass: HomeAssistant, entry: ConfigEntry):
     address_raw = "Unavailable"
     if latitude is not None and longitude is not None:
         address_response = await async_fetch_vehicle_address_data(
-            hass, latitude, longitude
+            hass, vin, latitude, longitude
         )
         if (
             isinstance(address_response, dict)
