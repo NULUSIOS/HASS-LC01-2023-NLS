@@ -14,6 +14,14 @@
 
 const CARD_VERSION = "3.1.2";
 const HOLD_MS = 1200;
+const MOVE_PX = 10; // a finger that moves more than this is scrolling, not holding
+
+// The Home Assistant app listens for "haptic" events; browsers can only vibrate.
+const haptic = (type, ms) => {
+  window.dispatchEvent(new CustomEvent("haptic", { detail: type }));
+  const app = window.externalApp || window.externalAppV2 || window.webkit?.messageHandlers?.externalBus;
+  if (!app && navigator.vibrate) navigator.vibrate(ms);
+};
 
 const TXT = {
   el: {
@@ -37,6 +45,7 @@ const TXT = {
     position: "Θέση", maintenance: "Συντήρηση", autoRefresh: "Αυτόματη ανανέωση κάθε",
     hours: "ώρες", version: "Έκδοση", relogin: "Επανασύνδεση",
     holdHint: "Κράτα πατημένο",
+    holdMore: "Κράτησε πατημένο μέχρι να γεμίσει η μπάρα",
     open: {
       door_driver: "Πόρτα οδηγού", door_driver_rear: "Πόρτα πίσω αριστερά",
       door_passenger: "Πόρτα συνοδηγού", door_passenger_rear: "Πόρτα πίσω δεξιά",
@@ -68,6 +77,7 @@ const TXT = {
     position: "Position", maintenance: "Maintenance", autoRefresh: "Auto refresh every",
     hours: "hours", version: "Version", relogin: "Log in again",
     holdHint: "Hold",
+    holdMore: "Keep holding until the bar is full",
     open: {
       door_driver: "Driver door", door_driver_rear: "Rear left door",
       door_passenger: "Passenger door", door_passenger_rear: "Rear right door",
@@ -349,31 +359,54 @@ class LynkCoCard extends HTMLElement {
 
   _bind(root) {
     root.querySelectorAll("[data-hold]").forEach((el) => {
-      const start = (ev) => {
-        ev.preventDefault();
+      // Hold until the bar is full: the button then stays filled until it is
+      // released, and only the release sends the command. Moving away (or
+      // scrolling) at any point cancels it.
+      let press = null;
+      const end = () => {
+        clearTimeout(press.timer);
+        press = null;
+        el.classList.remove("holding", "full");
+        this._holding = false;
+        this._render(true);
+      };
+      el.addEventListener("pointerdown", (ev) => {
+        if (press || ev.button > 0) return;
         this._holding = true;
         el.classList.add("holding");
-        el._timer = setTimeout(() => {
-          el.classList.remove("holding");
-          el.classList.add("done");
-          if (navigator.vibrate) navigator.vibrate(40);
-          this._do(el.dataset.hold);
-          setTimeout(() => el.classList.remove("done"), 600);
-          this._holding = false;
+        press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: Date.now(), full: false };
+        press.timer = setTimeout(() => {
+          press.full = true;
+          el.classList.add("full");
+          haptic("medium", 40);
         }, HOLD_MS);
-      };
-      const stop = () => {
-        clearTimeout(el._timer);
-        el.classList.remove("holding");
-        if (this._holding) {
-          this._holding = false;
-          this._render(true);
+      });
+      el.addEventListener("pointermove", (ev) => {
+        if (!press || ev.pointerId !== press.id) return;
+        if (Math.abs(ev.clientX - press.x) > MOVE_PX || Math.abs(ev.clientY - press.y) > MOVE_PX) end();
+      });
+      el.addEventListener("pointerup", (ev) => {
+        if (!press || ev.pointerId !== press.id) return;
+        const { full, t } = press;
+        if (full) {
+          haptic("success", 20);
+          this._do(el.dataset.hold);
+        } else if (Date.now() - t > 80) {
+          this.dispatchEvent(
+            new CustomEvent("hass-notification", {
+              detail: { message: this._t.holdMore },
+              bubbles: true,
+              composed: true,
+            })
+          );
         }
-      };
-      el.addEventListener("pointerdown", start);
-      el.addEventListener("pointerup", stop);
-      el.addEventListener("pointerleave", stop);
-      el.addEventListener("pointercancel", stop);
+        end();
+      });
+      ["pointerleave", "pointercancel"].forEach((type) =>
+        el.addEventListener(type, (ev) => {
+          if (press && ev.pointerId === press.id) end();
+        })
+      );
       el.addEventListener("contextmenu", (e) => e.preventDefault());
     });
     root.querySelectorAll("[data-tap]").forEach((el) => {
@@ -633,8 +666,8 @@ class LynkCoCard extends HTMLElement {
     }
 
     const img = this._config.image;
-    const holdBtn = (action, icon, label, on, cls = "") => `
-      <div class="hb ${on ? "on " + cls : ""}" data-hold="${action}" role="button" aria-label="${esc(label)}" title="${esc(t.holdHint)}">
+    const holdBtn = (action, icon, label, on, cls = "", fill = "") => `
+      <div class="hb ${fill} ${on ? "on " + cls : ""}" data-hold="${action}" role="button" aria-label="${esc(label)}" title="${esc(t.holdHint)}">
         <span class="fill"></span><ha-icon icon="${icon}"></ha-icon></div>`;
 
     let popup = "";
@@ -668,8 +701,8 @@ class LynkCoCard extends HTMLElement {
           <div class="g">${this._ring(fuelPct, "var(--lc-blue)")}<div><div class="gt"><ha-icon icon="mdi:gas-station"></ha-icon>${t.fuel}</div><div class="gv">${fKm != null ? fKm + " km" : ""}${fuelL != null ? ` <small>· ${Math.round(fuelL * 10) / 10} L</small>` : ""}</div></div></div>
         </div>
         <div class="btns">
-          <div>${holdBtn("lock", "mdi:lock", t.lock, locked, "green")}<div class="lb">${locked ? t.locked : "&nbsp;"}</div></div>
-          <div>${holdBtn("unlock", "mdi:lock-open-variant", t.unlock, unlocked, "orange")}<div class="lb">${unlocked ? t.unlocked : "&nbsp;"}</div></div>
+          <div>${holdBtn("lock", "mdi:lock", t.lock, locked, "green", "f-green")}<div class="lb">${locked ? t.locked : "&nbsp;"}</div></div>
+          <div>${holdBtn("unlock", "mdi:lock-open-variant", t.unlock, unlocked, "orange", "f-orange")}<div class="lb">${unlocked ? t.unlocked : "&nbsp;"}</div></div>
           <div>${holdBtn("flash", "mdi:car-light-high", t.flash, false)}<div class="lb">&nbsp;</div></div>
           <div>${holdBtn("honk", "mdi:bullhorn", t.honk, false)}<div class="lb">&nbsp;</div></div>
         </div>
@@ -756,7 +789,7 @@ class LynkCoCard extends HTMLElement {
     const mins = this._num("climate_minutes");
     const lvl = this._st("climate_level");
     const hb = (action, icon, label, on, note) => `
-      <div class="pb ${on ? "on green" : ""}" data-hold="${action}" role="button">
+      <div class="pb ${["climate", "engine"].includes(action) ? (on ? "f-red" : "f-green") : ""} ${on ? "on green" : ""}" data-hold="${action}" role="button">
         <span class="fill"></span><ha-icon icon="${icon}"></ha-icon>
         <div><div>${esc(label)}</div>${note ? `<small>${esc(note)}</small>` : ""}</div></div>`;
     let climateNote = mins != null ? `${mins}′` : "";
@@ -852,11 +885,13 @@ const STYLE = `
   .gv ha-icon { --mdc-icon-size:14px; color:var(--lc-teal); }
   .btns { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   .hb, .pb { position:relative; overflow:hidden; background:var(--secondary-background-color); border-radius:12px; cursor:pointer;
-    user-select:none; -webkit-user-select:none; touch-action:none; -webkit-tap-highlight-color:transparent; }
+    user-select:none; -webkit-user-select:none; touch-action:pan-y; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   .hb { height:46px; display:flex; align-items:center; justify-content:center; } .hb ha-icon { --mdc-icon-size:24px; position:relative; }
-  .fill { position:absolute; inset:0; width:0; background:var(--primary-color); opacity:.35; }
+  .fill { position:absolute; left:0; bottom:0; width:0; height:5px; background:var(--primary-color); border-radius:0 3px 3px 0; pointer-events:none; }
   .holding .fill { width:100%; transition:width ${HOLD_MS}ms linear; }
-  .done { animation:flash .6s; } @keyframes flash { 0% { filter:brightness(1.8); } }
+  .full .fill { height:100%; border-radius:0; transition:none; background:var(--lc-fill, var(--primary-color)); }
+  .full, .full ha-icon, .full small { color:#fff !important; }
+  .f-green { --lc-fill:#2e7d32; } .f-orange { --lc-fill:#c75b00; } .f-red { --lc-fill:#8b1a1a; }
   .on.green { box-shadow:0 0 0 1px var(--lc-green) inset, 0 0 12px -2px var(--lc-green); } .on.green ha-icon { color:var(--lc-green); }
   .on.orange { box-shadow:0 0 0 1px var(--lc-orange) inset, 0 0 12px -2px var(--lc-orange); } .on.orange ha-icon { color:var(--lc-orange); }
   .lb { font-size:11px; color:var(--secondary-text-color); text-align:center; margin-top:3px; white-space:nowrap; }
