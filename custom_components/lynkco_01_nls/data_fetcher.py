@@ -2,7 +2,9 @@ import aiohttp
 import logging
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .car_cloud_tls import CAR_CLOUD_SSL, CERTIFICATE_CHANGED
 from .token_manager import get_ccc_token, refresh_tokens, set_auth_failed
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,28 +45,30 @@ async def async_fetch_vehicle_data(hass, url, _retry=True):
     }
 
     try:
-        async with aiohttp.ClientSession(
-            connector=aiohttp.TCPConnector(ssl=False)
-        ) as session:
-            async with session.get(url, headers=headers) as response:
-                if response.status == 200:
-                    set_auth_failed(hass, False)
-                    return await response.json()
-                if response.status == 401:
-                    if _retry:
-                        _LOGGER.warning("Vehicle data returned 401, refreshing tokens")
-                        await refresh_tokens(hass)
-                        return await async_fetch_vehicle_data(hass, url, _retry=False)
-                    set_auth_failed(hass, True)
-                    raise ConfigEntryAuthFailed(
-                        "Lynk & Co rejected the login, please log in again."
-                    )
-                _LOGGER.error(
-                    f"Failed to fetch vehicle data, HTTP status: {response.status}, response: {await response.text()}"
+        async with async_get_clientsession(hass).get(
+            url, headers=headers, ssl=CAR_CLOUD_SSL
+        ) as response:
+            if response.status == 200:
+                set_auth_failed(hass, False)
+                return await response.json()
+            if response.status == 401:
+                if _retry:
+                    _LOGGER.warning("Vehicle data returned 401, refreshing tokens")
+                    await refresh_tokens(hass)
+                    return await async_fetch_vehicle_data(hass, url, _retry=False)
+                set_auth_failed(hass, True)
+                raise ConfigEntryAuthFailed(
+                    "Lynk & Co rejected the login, please log in again."
                 )
-                return None
+            _LOGGER.error(
+                f"Failed to fetch vehicle data, HTTP status: {response.status}, response: {await response.text()}"
+            )
+            return None
     except ConfigEntryAuthFailed:
         raise
+    except aiohttp.ClientConnectorCertificateError as error:
+        _LOGGER.error("%s (%s)", CERTIFICATE_CHANGED, error)
+        return None
     except Exception as error:
         _LOGGER.error("Exception occurred while fetching vehicle data: %s", str(error))
         return None

@@ -6,11 +6,11 @@ import os
 import time
 import uuid
 
-import aiohttp
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
+from .car_cloud_tls import CAR_CLOUD_SSL
 from .const import (
     DATA_AUTH_FAILED,
     DOMAIN,
@@ -178,13 +178,11 @@ async def get_user_id(hass, ccc_token, vin):
         "content-type": "application/json",
         "Authorization": f"Bearer {ccc_token}",
     }
-    async with (
-        aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=False)) as session,
-        session.get(
-            f"https://delegated-driver-tls.aion.connectedcar.cloud/delegated-driver/api/delegateddriver/v1/vehicle/{vin}/drivers",
-            headers=headers,
-        ) as response,
-    ):
+    async with async_get_clientsession(hass).get(
+        f"https://delegated-driver-tls.aion.connectedcar.cloud/delegated-driver/api/delegateddriver/v1/vehicle/{vin}/drivers",
+        headers=headers,
+        ssl=CAR_CLOUD_SSL,
+    ) as response:
         if response.status == 200:
             response_json = await response.json()
             if response_json["drivers"]:

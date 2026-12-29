@@ -129,7 +129,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         user_id = claims.get("snowflakeId")
 
         # Retrieve VINs by querying the API
-        vins = await get_user_vins(ccc_token, user_id) if ccc_token and user_id else []
+        vins = await get_user_vins(self.hass, ccc_token, user_id) if ccc_token and user_id else []
         vin = vins[0] if vins else None
         if not vin:
             _LOGGER.error("No VINs found for the user")

@@ -9,6 +9,10 @@ import aiohttp
 import pkce
 import yarl
 
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+from .car_cloud_tls import CAR_CLOUD_SSL
+
 _LOGGER = logging.getLogger(__name__)
 login_b2c_url = "https://login.lynkco.com/lynkcoprod.onmicrosoft.com/b2c_1a_signin_mfa/"
 client_id = "c3e13a0c-8ba7-4ea5-9a21-ecd75830b9e9"
@@ -390,7 +394,7 @@ async def getTokens(
     return None, None, None
 
 
-async def get_user_vins(ccc_token: str, user_id: str) -> list[str]:
+async def get_user_vins(hass, ccc_token: str, user_id: str) -> list[str]:
     """Fetch a list of VINs associated with the logged in user."""
     headers = {
         "Authorization": f"Bearer {ccc_token}",
@@ -398,13 +402,11 @@ async def get_user_vins(ccc_token: str, user_id: str) -> list[str]:
     }
 
     try:
-        async with (
-            aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=False)) as session,
-            session.get(
-                f"{user_lifecycle_base_url}{user_id}/activevehicles",
-                headers=headers,
-            ) as response,
-        ):
+        async with async_get_clientsession(hass).get(
+            f"{user_lifecycle_base_url}{user_id}/activevehicles",
+            headers=headers,
+            ssl=CAR_CLOUD_SSL,
+        ) as response:
             if response.status == 200:
                 data = await response.json()
                 return [role["vin"] for role in data.get("roles", []) if "vin" in role]

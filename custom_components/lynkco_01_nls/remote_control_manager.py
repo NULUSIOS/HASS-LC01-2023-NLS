@@ -8,7 +8,9 @@ from .const import (
 )
 import aiohttp
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .car_cloud_tls import CAR_CLOUD_SSL, CERTIFICATE_CHANGED
 from .token_manager import get_ccc_token, get_user_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -87,10 +89,10 @@ async def make_http_request(hass, url, data, vin):
         "X-B3-TraceId": "2d3c260f81d6c8e9548d1ddd3db2d482",
         "Authorization": f"Bearer {ccc_token}",
     }
-    async with aiohttp.ClientSession(
-        connector=aiohttp.TCPConnector(ssl=False)
-    ) as session:
-        async with session.post(url, headers=headers, json=data) as response:
+    try:
+        async with async_get_clientsession(hass).post(
+            url, headers=headers, json=data, ssl=CAR_CLOUD_SSL
+        ) as response:
             if response.status == 200:
                 return True
             else:
@@ -98,6 +100,8 @@ async def make_http_request(hass, url, data, vin):
                     f"Failed to execute command, HTTP status: {response.status}, response: {await response.text()}"
                 )
                 return False
+    except aiohttp.ClientConnectorCertificateError as error:
+        raise HomeAssistantError(CERTIFICATE_CHANGED) from error
 
 
 async def start_climate(hass, vin, climate_level, duration_in_minutes):
