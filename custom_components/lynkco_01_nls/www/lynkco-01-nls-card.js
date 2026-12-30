@@ -31,7 +31,7 @@ const TXT = {
     plugged: "Καλώδιο συνδεδεμένο",
     locked: "Κλειδωμένο", unlocked: "Ξεκλείδωτο",
     lock: "Κλείδωμα", unlock: "Ξεκλείδωμα", flash: "Φώτα", honk: "Κόρνα",
-    honkFlash: "Κόρνα + φώτα", refresh: "Ανανέωση", preclimate: "Προκλιματισμός",
+    honkFlash: "Κόρνα + φώτα", refresh: "Ανανέωση", refreshing: "Ανανεώνεται…", refreshFailed: "Η ανανέωση απέτυχε", preclimate: "Προκλιματισμός",
     engine: "Κινητήρας", engineOn: "Κινητήρας σε λειτουργία", engineNote: "Χωρίς καλώδιο φόρτισης",
     endsIn: "Λήγει σε", duration: "Διάρκεια", level: "Ένταση (δοκιμαστικό)",
     cabin: "Καμπίνα", outside: "Έξω", health: "Υγεία", allOk: "Όλα OK",
@@ -63,7 +63,7 @@ const TXT = {
     plugged: "Cable connected",
     locked: "Locked", unlocked: "Unlocked",
     lock: "Lock", unlock: "Unlock", flash: "Lights", honk: "Honk",
-    honkFlash: "Honk + lights", refresh: "Refresh", preclimate: "Pre-climate",
+    honkFlash: "Honk + lights", refresh: "Refresh", refreshing: "Refreshing…", refreshFailed: "Refresh failed", preclimate: "Pre-climate",
     engine: "Engine", engineOn: "Engine running", engineNote: "Charging cable unplugged",
     endsIn: "Ends in", duration: "Duration", level: "Level (testing)",
     cabin: "Cabin", outside: "Outside", health: "Health", allOk: "All OK",
@@ -338,6 +338,30 @@ class LynkCoCard extends HTMLElement {
     this._hass.callService(domain, service, { entity_id: id, ...data });
   }
 
+  /* Shows that the press was taken (spinning icon + haptic) until Home Assistant
+     has asked the car's cloud. Further presses are ignored meanwhile. */
+  async _refresh() {
+    const id = this._id("button_refresh_data");
+    if (!id || this._refreshing) return;
+    this._refreshing = true;
+    this._refreshFailed = false;
+    haptic("light", 20);
+    this._render(true);
+    const started = Date.now();
+    let ok = true;
+    try {
+      await this._hass.callService("button", "press", { entity_id: id });
+    } catch (e) {
+      ok = false; // Home Assistant shows the error itself
+    }
+    // Keep it visible for a moment even when the answer comes at once.
+    await new Promise((done) => setTimeout(done, Math.max(0, 700 - (Date.now() - started))));
+    this._refreshing = false;
+    this._refreshFailed = !ok;
+    haptic(ok ? "success" : "failure", ok ? 20 : 80);
+    this._render(); // not forced: while a button is held, its release redraws the card
+  }
+
   _do(action) {
     switch (action) {
       case "lock": return this._call("lock", "lock", "locks");
@@ -345,7 +369,7 @@ class LynkCoCard extends HTMLElement {
       case "flash": return this._call("button", "press", "button_flash_lights");
       case "honk": return this._call("button", "press", "button_honk");
       case "honk_flash": return this._call("button", "press", "button_honk_flash");
-      case "refresh": return this._call("button", "press", "button_refresh_data");
+      case "refresh": return this._refresh();
       case "climate":
         return this._call("switch", this._climateRunning() ? "turn_off" : "turn_on", "preclimate_switch");
       case "engine":
@@ -413,6 +437,7 @@ class LynkCoCard extends HTMLElement {
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
         const a = el.dataset.tap;
+        if (a !== "refresh") haptic("light", 20); // refresh gives its own
         if (a === "car") this._popup = "car";
         else if (a === "info") this._popup = "info";
         else if (a === "close") this._popup = null;
@@ -665,6 +690,7 @@ class LynkCoCard extends HTMLElement {
       chip = `<span class="chip active" data-tap="car"><ha-icon icon="mdi:engine"></ha-icon>${t.engineOn}</span>`;
     }
 
+    const canRefresh = !!this._id("button_refresh_data");
     const img = this._config.image;
     const holdBtn = (action, icon, label, on, cls = "", fill = "") => `
       <div class="hb ${fill} ${on ? "on " + cls : ""}" data-hold="${action}" role="button" aria-label="${esc(label)}" title="${esc(t.holdHint)}">
@@ -679,8 +705,9 @@ class LynkCoCard extends HTMLElement {
       <ha-card>
         <div class="hd">
           <span class="nm" data-tap="info" role="button">${esc(name)} <ha-icon icon="mdi:chevron-down"></ha-icon></span>
-          <span class="sub ${stale ? "stale" : ""}">
-            ${where ? `<ha-icon icon="${home ? "mdi:home" : "mdi:map-marker"}" class="${home ? "home" : ""}"></ha-icon>${esc(where)} · ` : ""}${esc(this._ago(lastIso))}
+          <span class="sub ${stale || this._refreshFailed ? "stale" : ""} ${canRefresh ? "rf" : ""}" ${canRefresh ? `data-tap="refresh" role="button" aria-label="${esc(t.refresh)}" title="${esc(t.refresh)}"` : ""}>
+            ${where ? `<ha-icon icon="${home ? "mdi:home" : "mdi:map-marker"}" class="${home ? "home" : ""}"></ha-icon>${esc(where)} · ` : ""}${esc(this._refreshing ? t.refreshing : this._refreshFailed ? t.refreshFailed : this._ago(lastIso))}
+            ${canRefresh ? `<ha-icon icon="mdi:refresh" class="${this._refreshing ? "spin" : ""}"></ha-icon>` : ""}
           </span>
         </div>
         <div class="car" data-tap="car" role="button">
@@ -806,7 +833,7 @@ class LynkCoCard extends HTMLElement {
         <div class="sh"><span>${esc(this._carName())}</span><ha-icon icon="mdi:close" data-tap="close" role="button"></ha-icon></div>
         <div class="pgrid">
           ${this._id("button_honk_flash") ? hb("honk_flash", "mdi:car-search", t.honkFlash, false, "") : ""}
-          ${this._id("button_refresh_data") ? `<div class="pb" data-tap="refresh" role="button"><ha-icon icon="mdi:refresh"></ha-icon><div><div>${t.refresh}</div><small>${esc(this._ago(this._v("last_updated_by_car")))}</small></div></div>` : ""}
+          ${this._id("button_refresh_data") ? `<div class="pb" data-tap="refresh" role="button"><ha-icon icon="mdi:refresh" class="${this._refreshing ? "spin" : ""}"></ha-icon><div><div>${t.refresh}</div><small>${esc(this._refreshing ? t.refreshing : this._refreshFailed ? t.refreshFailed : this._ago(this._v("last_updated_by_car")))}</small></div></div>` : ""}
           ${this._id("preclimate_switch") ? hb("climate", "mdi:fan", t.preclimate, this._climateRunning(), climateNote) : ""}
           ${this._id("remote_engine_switch") ? hb("engine", "mdi:engine", t.engine, this._engineRunning(), this._engineRunning() ? t.engineOn : t.engineNote) : ""}
         </div>
@@ -840,7 +867,7 @@ class LynkCoCard extends HTMLElement {
         ${scan ? `<div class="row"><span>${t.autoRefresh}</span><span>${scan >= 60 ? scan / 60 + " " + t.hours : scan + "′"}</span></div>` : ""}
         <div class="row"><span>${t.version}</span><span>${esc(this._version || CARD_VERSION)}</span></div>
         <div class="pgrid">
-          <div class="pb" data-tap="refresh" role="button"><ha-icon icon="mdi:refresh"></ha-icon><div>${t.refresh}</div></div>
+          <div class="pb" data-tap="refresh" role="button"><ha-icon icon="mdi:refresh" class="${this._refreshing ? "spin" : ""}"></ha-icon><div>${this._refreshing ? t.refreshing : t.refresh}</div></div>
           <div class="pb ${login ? "on orange" : ""}" data-tap="relogin" role="button"><ha-icon icon="mdi:login"></ha-icon><div>${t.relogin}</div></div>
         </div>
       </div></div>`;
@@ -856,6 +883,11 @@ const STYLE = `
   .nm ha-icon { --mdc-icon-size:18px; color:var(--secondary-text-color); }
   .sub { font-size:12px; color:var(--secondary-text-color); display:flex; align-items:center; gap:3px; white-space:nowrap; }
   .sub ha-icon { --mdc-icon-size:15px; } .sub ha-icon.home { color:var(--lc-green); }
+  .sub.rf { background:var(--secondary-background-color); border-radius:12px; padding:4px 9px; margin:-2px 0; cursor:pointer;
+    user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+  .sub.rf:active, .pb[data-tap]:active, .chip:active { filter:brightness(1.35); }
+  .spin { animation:lc-spin 0.9s linear infinite; }
+  @keyframes lc-spin { to { transform:rotate(360deg); } }
   .sub.stale { color:var(--lc-orange); }
   .car { margin:2px -6px 0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .car svg { width:100%; display:block; shape-rendering:geometricPrecision; }

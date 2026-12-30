@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Card: the "updated" time at the top right is now a refresh button, without opening the pop-up.
+- Card: Refresh shows that it was pressed (spinning icon, "Refreshing…") and ignores further presses until it is done.
+- Card: haptic feedback in the mobile app on every tap, not only on the hold buttons.
+
 ## v3.2.0
 Security:
 - **Certificate checks are on.** All connections now verify the server. The car's own servers use a private Geely certificate that no system knows, so the integration carries that certificate and accepts only that one.
