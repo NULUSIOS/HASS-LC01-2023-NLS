@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## v3.3.0
 - Card: the "updated" time at the top right is now a refresh button, without opening the pop-up.
 - Card: Refresh shows that it was pressed (spinning icon, "Refreshing…") and ignores further presses until it is done.
 - Card: haptic feedback in the mobile app on every tap, not only on the hold buttons.
+- Card: in the maintenance pop-up, "Log in again" lines up with the right edge, like Refresh with the left.
 
 ## v3.2.0
 Security:

@@ -12,7 +12,7 @@
  * entities: { key: entity_id }  (optional overrides)
  */
 
-const CARD_VERSION = "3.1.2";
+const CARD_VERSION = "3.3.0";
 const HOLD_MS = 1200;
 const MOVE_PX = 10; // a finger that moves more than this is scrolling, not holding
 
@@ -868,7 +868,7 @@ class LynkCoCard extends HTMLElement {
         <div class="row"><span>${t.version}</span><span>${esc(this._version || CARD_VERSION)}</span></div>
         <div class="pgrid">
           <div class="pb" data-tap="refresh" role="button"><ha-icon icon="mdi:refresh" class="${this._refreshing ? "spin" : ""}"></ha-icon><div>${this._refreshing ? t.refreshing : t.refresh}</div></div>
-          <div class="pb ${login ? "on orange" : ""}" data-tap="relogin" role="button"><ha-icon icon="mdi:login"></ha-icon><div>${t.relogin}</div></div>
+          <div class="pb end ${login ? "on orange" : ""}" data-tap="relogin" role="button"><ha-icon icon="mdi:login"></ha-icon><div>${t.relogin}</div></div>
         </div>
       </div></div>`;
   }
@@ -942,6 +942,7 @@ const STYLE = `
   .sh ha-icon { cursor:pointer; --mdc-icon-size:22px; }
   .pgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 8px; }
   .pb { padding:10px; display:flex; align-items:center; gap:8px; font-size:14px; } .pb ha-icon { --mdc-icon-size:22px; position:relative; }
+  .pb.end { justify-content:flex-end; } /* mirrors the button on its left */
   .pb > div { position:relative; } .pb small { display:block; font-size:11px; color:var(--secondary-text-color); }
   .row { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:14px; line-height:1.3; padding:5px 0; border-bottom:1px solid var(--divider-color); }
   .row:last-of-type { border-bottom:none; }
